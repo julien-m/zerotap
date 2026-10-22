@@ -1,0 +1,38 @@
+import Foundation
+
+/// A monotonic stopwatch: display refreshes never advance its state.
+struct Stopwatch {
+    private var startedAt: ContinuousClock.Instant?
+    private var accumulated: Duration = .zero
+
+    var isRunning: Bool { startedAt != nil }
+
+    func elapsed(at instant: ContinuousClock.Instant = .now) -> Duration {
+        accumulated + (startedAt.map { $0.duration(to: instant) } ?? .zero)
+    }
+
+    mutating func toggle(at instant: ContinuousClock.Instant = .now) {
+        if isRunning {
+            accumulated = elapsed(at: instant)
+            startedAt = nil
+        } else {
+            startedAt = instant
+        }
+    }
+
+    /// Reset preserves the running or stopped state.
+    mutating func reset(at instant: ContinuousClock.Instant = .now) {
+        accumulated = .zero
+        if isRunning { startedAt = instant }
+    }
+
+    static func display(_ duration: Duration) -> String {
+        let components = max(duration, .zero).components
+        let hours = components.seconds / 3_600
+        let minutes = (components.seconds / 60) % 60
+        let seconds = components.seconds % 60
+        let milliseconds = components.attoseconds / 1_000_000_000_000_000
+        let short = String(format: "%02lld:%02lld.%03lld", minutes, seconds, milliseconds)
+        return hours > 0 ? String(format: "%02lld:", hours) + short : short
+    }
+}
