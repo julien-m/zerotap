@@ -1,0 +1,259 @@
+import Foundation
+
+/// Which alert of a running timer is due.
+enum TimerAlertKind: Equatable, Sendable {
+    /// The optional pre-alert, the given number of seconds before the end.
+    case advance(seconds: Int)
+    /// The countdown reached zero.
+    case expiry
+}
+
+/// An alert the platform should deliver at a monotonic instant, even if the app is suspended.
+struct ScheduledAlert: Equatable, Sendable {
+    let presetID: UUID
+    /// Identifies one countdown run, so an alert from an earlier run can be recognised as obsolete.
+    let run: Int
+    let kind: TimerAlertKind
+    let fireAt: ContinuousClock.Instant
+}
+
+/// Side effects requested by the board; the app executes them through platform adapters.
+enum TimerEffect: Equatable, Sendable {
+    /// Replace any pending alerts of this timer with these.
+    case scheduleAlerts(presetID: UUID, alerts: [ScheduledAlert])
+    /// Remove pending and delivered alerts of this timer.
+    case cancelAlerts(presetID: UUID)
+    /// An alert became due while the app was running; `lateness` lets the caller drop stale ones.
+    case alertDue(presetID: UUID, run: Int, kind: TimerAlertKind, lateness: Duration)
+}
+
+/// Commands refused by the board.
+enum TimerBoardError: Error, Equatable, Sendable {
+    case unknownPreset(UUID)
+    /// Another timer holds the single active slot (running or paused).
+    case slotOccupied(by: UUID)
+    /// The timer is active and cannot be edited until it is reset or finishes.
+    case presetIsActive(UUID)
+    /// Pause or resume was requested for a timer that is not in the matching phase.
+    case invalidTransition(UUID)
+}
+
+/// What a timer currently shows.
+enum TimerStatus: Equatable, Sendable {
+    case ready
+    case running(endsAt: ContinuousClock.Instant)
+    case paused(remaining: Duration)
+    case finished
+}
+
+/// Reusable countdowns sharing one active slot, independent from the stopwatch.
+///
+/// Timing comes from injected monotonic instants, never from display ticks. A running or
+/// paused timer occupies the slot; only reset, deletion or expiry free it. Every command
+/// returns the effects needed to keep system alerts in step, so pause, resume and reset
+/// cannot leave obsolete or duplicate alerts behind.
+struct TimerBoard: Sendable {
+    private struct ActiveTimer: Sendable {
+        enum Phase: Sendable {
+            case running(endsAt: ContinuousClock.Instant)
+            case paused(remaining: Duration)
+        }
+
+        let presetID: UUID
+        var run: Int
+        var phase: Phase
+        /// True once the pre-alert fired, or once its moment passed while paused.
+        var advanceHandled: Bool
+    }
+
+    private(set) var presets: [TimerPreset]
+    private var active: ActiveTimer?
+    /// Finished timers with the run that ended, until they are reset or restarted.
+    private var finished: [UUID: Int] = [:]
+    private var lastRun = 0
+
+    init(presets: [TimerPreset] = []) {
+        self.presets = presets
+    }
+
+    var activePresetID: UUID? { active?.presetID }
+
+    func preset(_ id: UUID) -> TimerPreset? {
+        presets.first { $0.id == id }
+    }
+
+    func status(of id: UUID) -> TimerStatus {
+        if let active, active.presetID == id {
+            switch active.phase {
+            case .running(let endsAt): return .running(endsAt: endsAt)
+            case .paused(let remaining): return .paused(remaining: remaining)
+            }
+        }
+        return finished[id] != nil ? .finished : .ready
+    }
+
+    func remaining(of id: UUID, at now: ContinuousClock.Instant) -> Duration {
+        switch status(of: id) {
+        case .ready: return preset(id)?.duration ?? .zero
+        case .running(let endsAt): return max(now.duration(to: endsAt), .zero)
+        case .paused(let remaining): return remaining
+        case .finished: return .zero
+        }
+    }
+
+    /// Whether the start control of this timer is available, enforcing the single slot.
+    /// A running timer whose end has passed no longer blocks, even before `handleDue(at:)` runs.
+    func canStart(_ id: UUID, at now: ContinuousClock.Instant) -> Bool {
+        guard let active, active.presetID != id else { return true }
+        if case .running(let endsAt) = active.phase { return now >= endsAt }
+        return false
+    }
+
+    /// Whether an alert from `run` still matches what the timer shows; reset, restart or pause
+    /// make an alert already on its way obsolete.
+    func isCurrent(presetID: UUID, run: Int, kind: TimerAlertKind) -> Bool {
+        if let active, active.presetID == presetID, active.run == run {
+            if case .running = active.phase { return true }
+            return false
+        }
+        return kind == .expiry && finished[presetID] == run
+    }
+
+    /// The next instant at which `handleDue(at:)` has work, if a timer is running.
+    var nextDueInstant: ContinuousClock.Instant? {
+        guard let active, case .running(let endsAt) = active.phase else { return nil }
+        if !active.advanceHandled, let advance = preset(active.presetID)?.advanceAlert {
+            return endsAt.advanced(by: .zero - advance)
+        }
+        return endsAt
+    }
+
+    // MARK: Presets
+
+    /// Adds a timer or replaces the stored configuration of an inactive one.
+    mutating func upsert(_ preset: TimerPreset) throws {
+        if active?.presetID == preset.id { throw TimerBoardError.presetIsActive(preset.id) }
+        if let index = presets.firstIndex(where: { $0.id == preset.id }) {
+            presets[index] = preset
+        } else {
+            presets.append(preset)
+        }
+        finished[preset.id] = nil
+    }
+
+    mutating func delete(_ id: UUID) throws -> [TimerEffect] {
+        guard preset(id) != nil else { throw TimerBoardError.unknownPreset(id) }
+        let effects = reset(id)
+        presets.removeAll { $0.id == id }
+        return effects
+    }
+
+    // MARK: Countdown commands
+
+    mutating func start(_ id: UUID, at now: ContinuousClock.Instant) throws -> [TimerEffect] {
+        guard let preset = preset(id) else { throw TimerBoardError.unknownPreset(id) }
+        // A previous timer that reached its end frees the slot now, without waiting for a tick.
+        var effects = handleDue(at: now)
+        if let active {
+            if active.presetID == id { throw TimerBoardError.invalidTransition(id) }
+            throw TimerBoardError.slotOccupied(by: active.presetID)
+        }
+        finished[id] = nil
+        lastRun += 1
+        active = ActiveTimer(
+            presetID: id,
+            run: lastRun,
+            phase: .running(endsAt: now.advanced(by: preset.duration)),
+            advanceHandled: false
+        )
+        effects.append(.scheduleAlerts(presetID: id, alerts: pendingAlerts()))
+        return effects
+    }
+
+    /// Freezes the remaining time; the timer keeps the slot.
+    mutating func pause(_ id: UUID, at now: ContinuousClock.Instant) throws -> [TimerEffect] {
+        guard var current = active, current.presetID == id, case .running(let endsAt) = current.phase else {
+            throw TimerBoardError.invalidTransition(id)
+        }
+        current.phase = .paused(remaining: max(now.duration(to: endsAt), .zero))
+        active = current
+        return [.cancelAlerts(presetID: id)]
+    }
+
+    /// Continues from the frozen remaining time; a pre-alert whose moment has passed is skipped.
+    mutating func resume(_ id: UUID, at now: ContinuousClock.Instant) throws -> [TimerEffect] {
+        guard var current = active, current.presetID == id, case .paused(let remaining) = current.phase else {
+            throw TimerBoardError.invalidTransition(id)
+        }
+        if let advance = preset(id)?.advanceAlert, remaining <= advance {
+            current.advanceHandled = true
+        }
+        // A new run number makes any alert still on its way from before the pause obsolete.
+        lastRun += 1
+        current.run = lastRun
+        current.phase = .running(endsAt: now.advanced(by: remaining))
+        active = current
+        return [.scheduleAlerts(presetID: id, alerts: pendingAlerts())]
+    }
+
+    /// Start, pause or resume, matching the single play/pause control of a timer row.
+    mutating func toggle(_ id: UUID, at now: ContinuousClock.Instant) throws -> [TimerEffect] {
+        if status(of: id) == .ready || status(of: id) == .finished { return try start(id, at: now) }
+        let due = handleDue(at: now)
+        switch status(of: id) {
+        case .ready, .finished: return due // This timer reached its end before the tap.
+        case .running: return try due + pause(id, at: now)
+        case .paused: return try due + resume(id, at: now)
+        }
+    }
+
+    /// Returns the timer to its full duration, stopped, and frees the slot if it held it.
+    mutating func reset(_ id: UUID) -> [TimerEffect] {
+        // A finished timer may still have its delivered end notification on screen.
+        if finished.removeValue(forKey: id) != nil { return [.cancelAlerts(presetID: id)] }
+        guard active?.presetID == id else { return [] }
+        active = nil
+        return [.cancelAlerts(presetID: id)]
+    }
+
+    /// Emits each due alert once and finishes an expired timer. Safe to call repeatedly.
+    mutating func handleDue(at now: ContinuousClock.Instant) -> [TimerEffect] {
+        guard var current = active, case .running(let endsAt) = current.phase else { return [] }
+        var effects: [TimerEffect] = []
+        if !current.advanceHandled, let advance = preset(current.presetID)?.advanceAlert {
+            let advanceAt = endsAt.advanced(by: .zero - advance)
+            if now >= advanceAt {
+                current.advanceHandled = true
+                effects.append(.alertDue(
+                    presetID: current.presetID,
+                    run: current.run,
+                    kind: .advance(seconds: Int(advance.components.seconds)),
+                    lateness: advanceAt.duration(to: now)
+                ))
+            }
+        }
+        if now >= endsAt {
+            effects.append(.alertDue(presetID: current.presetID, run: current.run, kind: .expiry, lateness: endsAt.duration(to: now)))
+            finished[current.presetID] = current.run
+            active = nil
+        } else {
+            active = current
+        }
+        return effects
+    }
+
+    private func pendingAlerts() -> [ScheduledAlert] {
+        guard let active, case .running(let endsAt) = active.phase else { return [] }
+        var alerts: [ScheduledAlert] = []
+        if !active.advanceHandled, let advance = preset(active.presetID)?.advanceAlert {
+            alerts.append(ScheduledAlert(
+                presetID: active.presetID,
+                run: active.run,
+                kind: .advance(seconds: Int(advance.components.seconds)),
+                fireAt: endsAt.advanced(by: .zero - advance)
+            ))
+        }
+        alerts.append(ScheduledAlert(presetID: active.presetID, run: active.run, kind: .expiry, fireAt: endsAt))
+        return alerts
+    }
+}

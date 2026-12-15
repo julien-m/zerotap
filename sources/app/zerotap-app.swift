@@ -2,10 +2,19 @@ import SwiftUI
 
 @main
 struct ZeroTapApp: App {
+    #if os(watchOS)
+    @State private var timerStore = TimerStore.live()
+    #endif
+
     var body: some Scene {
         WindowGroup {
+            #if os(watchOS)
+            WatchHomeView(store: timerStore)
+                .preferredColorScheme(.dark)
+            #else
             StopwatchView()
                 .preferredColorScheme(.dark)
+            #endif
         }
     }
 }

@@ -1,0 +1,235 @@
+import Foundation
+import os
+import SwiftUI
+import UserNotifications
+import WatchKit
+
+/// Stores timer configurations as JSON in the app's local defaults; running state stays in memory.
+struct UserDefaultsPresetStore: TimerPresetStoring {
+    static let key = "zerotap.timer-presets.v1"
+
+    private let defaults: UserDefaults
+    private let logger = Logger(subsystem: "app.zerotap", category: "timer-presets")
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    func load() -> [TimerPreset] {
+        guard let data = defaults.data(forKey: Self.key) else { return [] }
+        do {
+            return try JSONDecoder().decode([TimerPreset].self, from: data)
+        } catch {
+            // Invalid stored data is ignored rather than crashing; the next save replaces it.
+            logger.error("event=presets_decode_failed bytes=\(data.count, privacy: .public)")
+            return []
+        }
+    }
+
+    func save(_ presets: [TimerPreset]) {
+        do {
+            defaults.set(try JSONEncoder().encode(presets), forKey: Self.key)
+        } catch {
+            logger.error("event=presets_encode_failed count=\(presets.count, privacy: .public)")
+        }
+    }
+}
+
+/// Schedules timer alerts as local notifications with time-interval triggers.
+///
+/// Operations run strictly in call order, so a pause or reset issued while the permission
+/// prompt is open still removes the alerts the earlier start adds.
+@MainActor
+final class NotificationAlertScheduler: TimerAlertScheduling {
+    nonisolated static let identifierPrefix = "zerotap.timer."
+    /// Shorter intervals are left to the in-app check; the system needs a positive interval.
+    static let minimumLeadTime: Duration = .milliseconds(500)
+
+    private var deliversAlerts = false
+    /// Alerts the system accepted, keyed by identifier, with the run they belong to.
+    private var scheduledRuns: [String: Int] = [:]
+    private let center: UNUserNotificationCenter
+    private var queue: Task<Void, Never>?
+    private let logger = Logger(subsystem: "app.zerotap", category: "timer-alerts")
+
+    init(center: UNUserNotificationCenter = .current()) {
+        self.center = center
+    }
+
+    static func identifier(presetID: UUID, kind: TimerAlertKind) -> String {
+        switch kind {
+        case .advance: return "\(identifierPrefix)\(presetID.uuidString).advance"
+        case .expiry: return "\(identifierPrefix)\(presetID.uuidString).expiry"
+        }
+    }
+
+    static func identifiers(presetID: UUID) -> [String] {
+        [identifier(presetID: presetID, kind: .advance(seconds: 0)), identifier(presetID: presetID, kind: .expiry)]
+    }
+
+    func isScheduled(presetID: UUID, run: Int, kind: TimerAlertKind) -> Bool {
+        scheduledRuns[Self.identifier(presetID: presetID, kind: kind)] == run
+    }
+
+    func purge(presetIDs: [UUID]) {
+        enqueue { [center] in
+            center.removePendingNotificationRequests(withIdentifiers: presetIDs.flatMap(Self.identifiers))
+            let status = await center.notificationSettings().authorizationStatus
+            self.deliversAlerts = status == .authorized || status == .provisional
+        }
+    }
+
+    func replace(presetID: UUID, name: String, alerts: [ScheduledAlert]) {
+        enqueue { [center, logger] in
+            let identifiers = Self.identifiers(presetID: presetID)
+            center.removePendingNotificationRequests(withIdentifiers: identifiers)
+            center.removeDeliveredNotifications(withIdentifiers: identifiers)
+            identifiers.forEach { self.scheduledRuns[$0] = nil }
+            guard await self.ensureAuthorization() else { return }
+            for alert in alerts {
+                let interval = ContinuousClock.now.duration(to: alert.fireAt)
+                guard interval >= Self.minimumLeadTime else { continue }
+                let identifier = Self.identifier(presetID: presetID, kind: alert.kind)
+                let request = UNNotificationRequest(
+                    identifier: identifier,
+                    content: Self.content(name: name, run: alert.run, kind: alert.kind),
+                    trigger: UNTimeIntervalNotificationTrigger(timeInterval: Self.seconds(interval), repeats: false)
+                )
+                do {
+                    try await center.add(request)
+                    self.scheduledRuns[identifier] = alert.run
+                } catch {
+                    logger.error("event=alert_schedule_failed kind=\(Self.kindName(alert.kind), privacy: .public)")
+                }
+            }
+        }
+    }
+
+    func cancel(presetID: UUID) {
+        enqueue { [center] in
+            let identifiers = Self.identifiers(presetID: presetID)
+            center.removePendingNotificationRequests(withIdentifiers: identifiers)
+            center.removeDeliveredNotifications(withIdentifiers: identifiers)
+            identifiers.forEach { self.scheduledRuns[$0] = nil }
+        }
+    }
+
+    private func ensureAuthorization() async -> Bool {
+        let status = await center.notificationSettings().authorizationStatus
+        if status == .notDetermined {
+            do {
+                deliversAlerts = try await center.requestAuthorization(options: [.alert, .sound])
+            } catch {
+                logger.error("event=alert_authorization_failed")
+                deliversAlerts = false
+            }
+        } else {
+            deliversAlerts = status == .authorized || status == .provisional
+        }
+        if !deliversAlerts { logger.notice("event=alert_authorization_denied") }
+        return deliversAlerts
+    }
+
+    private func enqueue(_ operation: @escaping @MainActor () async -> Void) {
+        let previous = queue
+        queue = Task {
+            await previous?.value
+            await operation()
+        }
+    }
+
+    private static func content(name: String, run: Int, kind: TimerAlertKind) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = name
+        switch kind {
+        case .advance(let seconds):
+            content.body = "Plus que \(TimerPreset.shortDuration(seconds: seconds))"
+        case .expiry:
+            content.body = "Terminé"
+        }
+        content.sound = .default
+        content.threadIdentifier = "zerotap.timers"
+        content.userInfo = ["kind": kindName(kind), "run": run]
+        return content
+    }
+
+    static func kindName(_ kind: TimerAlertKind) -> String {
+        if case .advance(let seconds) = kind { return "advance:\(seconds)" }
+        return "expiry"
+    }
+
+    nonisolated static func parse(identifier: String, kindName: String?) -> (presetID: UUID, kind: TimerAlertKind)? {
+        guard identifier.hasPrefix(identifierPrefix) else { return nil }
+        let parts = identifier.dropFirst(identifierPrefix.count).split(separator: ".")
+        guard let first = parts.first, let presetID = UUID(uuidString: String(first)) else { return nil }
+        if let kindName, kindName.hasPrefix("advance:"), let seconds = Int(kindName.dropFirst("advance:".count)) {
+            return (presetID, .advance(seconds: seconds))
+        }
+        return (presetID, .expiry)
+    }
+
+    private static func seconds(_ duration: Duration) -> TimeInterval {
+        let components = duration.components
+        return TimeInterval(components.seconds) + TimeInterval(components.attoseconds) / 1e18
+    }
+}
+
+/// Decides how a ZeroTap notification appears while the app runs.
+///
+/// Active app: ZeroTap plays the alert itself and hides the banner. Inactive (wrist down,
+/// Always On): the system banner, sound and haptic play as usual.
+@MainActor
+final class TimerNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
+    weak var store: TimerStore?
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        let identifier = notification.request.identifier
+        let userInfo = notification.request.content.userInfo
+        guard let alert = NotificationAlertScheduler.parse(identifier: identifier, kindName: userInfo["kind"] as? String),
+              let run = userInfo["run"] as? Int else {
+            return [.banner, .sound, .list]
+        }
+        let handledInApp = await MainActor.run {
+            self.store?.presentSystemAlert(presetID: alert.presetID, run: run, kind: alert.kind) ?? false
+        }
+        return handledInApp ? [] : [.banner, .sound, .list]
+    }
+}
+
+/// Plays watch haptics and posts a VoiceOver announcement for in-app alerts.
+/// The simulator accepts these calls but produces no physical vibration.
+struct DeviceAlertFeedback: TimerAlertFeedback {
+    func play(_ kind: TimerAlertKind, timerName: String) {
+        switch kind {
+        case .advance(let seconds):
+            WKInterfaceDevice.current().play(.directionUp)
+            AccessibilityNotification.Announcement("\(timerName) : plus que \(TimerPreset.shortDuration(seconds: seconds))").post()
+        case .expiry:
+            WKInterfaceDevice.current().play(.notification)
+            AccessibilityNotification.Announcement("\(timerName) terminé").post()
+        }
+    }
+}
+
+extension TimerStore {
+    /// Production wiring: local defaults, system notifications and device haptics.
+    static func live() -> TimerStore {
+        let center = UNUserNotificationCenter.current()
+        let delegate = TimerNotificationDelegate()
+        center.delegate = delegate
+        let store = TimerStore(
+            presetStore: UserDefaultsPresetStore(),
+            alertScheduler: NotificationAlertScheduler(center: center),
+            feedback: DeviceAlertFeedback()
+        )
+        delegate.store = store
+        liveDelegate = delegate
+        return store
+    }
+
+    /// The notification center keeps only a weak reference to its delegate.
+    @MainActor private static var liveDelegate: TimerNotificationDelegate?
+}

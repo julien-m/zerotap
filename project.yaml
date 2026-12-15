@@ -28,7 +28,7 @@ targets:
   ZeroTapWatch:
     type: application
     platform: watchOS
-    sources: [sources/app, sources/core]
+    sources: [sources/app, sources/core, sources/watch]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.zerotap.ios.watchkitapp

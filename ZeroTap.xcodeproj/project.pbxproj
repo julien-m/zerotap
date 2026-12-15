@@ -7,11 +7,21 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0A07E37C8F6F6017DA174DB5 /* timer-preset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0214158C6B9C5D9C1CD26B8F /* timer-preset.swift */; };
+		1351331F7E307A067AC66DA9 /* watch-home-view.swift in Sources */ = {isa = PBXBuildFile; fileRef = C654BB51E69D7ADC80C7A1F2 /* watch-home-view.swift */; };
+		2B1A992F71E8748C095860ED /* timer-board.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B342F8AB4905494457D6D71 /* timer-board.swift */; };
 		4B99CBF2AF07A7F6CF01FDF1 /* zerotap-app.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A443E1B0B6C23FEE587D595 /* zerotap-app.swift */; };
 		5024F3B33870F45E9FA28ABC /* zerotap-app.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A443E1B0B6C23FEE587D595 /* zerotap-app.swift */; };
+		50E4A5BB98113D4E3BFEB6EA /* timer-store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23C8BD88190E47F65239C3B9 /* timer-store.swift */; };
 		7441A5FD3887743644BA4EEE /* ZeroTapWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B80AB7B41931113EFFF5DBAA /* ZeroTapWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7971579EB42D3E83D275DEC1 /* timer-editor-view.swift in Sources */ = {isa = PBXBuildFile; fileRef = 663257E250B982532C5610F5 /* timer-editor-view.swift */; };
+		7B16214305FC23593B626C25 /* watch-theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92712CD85B95B5E46E2847C /* watch-theme.swift */; };
+		835B98A0782FAC2D56E2B824 /* timer-preset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0214158C6B9C5D9C1CD26B8F /* timer-preset.swift */; };
 		94D21C2183B80CB4030CAB02 /* stopwatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EAF766CE9BF1BD9E65BA92A /* stopwatch.swift */; };
 		B68AAD2676D1AB14F7424E4B /* stopwatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EAF766CE9BF1BD9E65BA92A /* stopwatch.swift */; };
+		D93672CBA766083E7EF33604 /* timer-board.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B342F8AB4905494457D6D71 /* timer-board.swift */; };
+		E2C6CE5DC17BDD70698318AE /* timer-card-view.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9864E298A2BD215493DC3034 /* timer-card-view.swift */; };
+		E757DF4BB1DC392DA8EFF065 /* watch-adapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F0D5401B8C061F41ED43C9E /* watch-adapters.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -39,13 +49,35 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0214158C6B9C5D9C1CD26B8F /* timer-preset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-preset.swift"; sourceTree = "<group>"; };
+		23C8BD88190E47F65239C3B9 /* timer-store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-store.swift"; sourceTree = "<group>"; };
+		3B342F8AB4905494457D6D71 /* timer-board.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-board.swift"; sourceTree = "<group>"; };
 		5EAF766CE9BF1BD9E65BA92A /* stopwatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = stopwatch.swift; sourceTree = "<group>"; };
+		663257E250B982532C5610F5 /* timer-editor-view.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-editor-view.swift"; sourceTree = "<group>"; };
 		6A443E1B0B6C23FEE587D595 /* zerotap-app.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "zerotap-app.swift"; sourceTree = "<group>"; };
+		7F0D5401B8C061F41ED43C9E /* watch-adapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "watch-adapters.swift"; sourceTree = "<group>"; };
 		9075236258F85B48E5D99162 /* ZeroTap.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ZeroTap.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9864E298A2BD215493DC3034 /* timer-card-view.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-card-view.swift"; sourceTree = "<group>"; };
 		B80AB7B41931113EFFF5DBAA /* ZeroTapWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ZeroTapWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C654BB51E69D7ADC80C7A1F2 /* watch-home-view.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "watch-home-view.swift"; sourceTree = "<group>"; };
+		D92712CD85B95B5E46E2847C /* watch-theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "watch-theme.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		2F3ADF43D7506550D1A94877 /* watch */ = {
+			isa = PBXGroup;
+			children = (
+				9864E298A2BD215493DC3034 /* timer-card-view.swift */,
+				663257E250B982532C5610F5 /* timer-editor-view.swift */,
+				23C8BD88190E47F65239C3B9 /* timer-store.swift */,
+				7F0D5401B8C061F41ED43C9E /* watch-adapters.swift */,
+				C654BB51E69D7ADC80C7A1F2 /* watch-home-view.swift */,
+				D92712CD85B95B5E46E2847C /* watch-theme.swift */,
+			);
+			name = watch;
+			path = sources/watch;
+			sourceTree = "<group>";
+		};
 		3CD03A91926A31861A43AEC5 /* app */ = {
 			isa = PBXGroup;
 			children = (
@@ -68,6 +100,8 @@
 			isa = PBXGroup;
 			children = (
 				5EAF766CE9BF1BD9E65BA92A /* stopwatch.swift */,
+				3B342F8AB4905494457D6D71 /* timer-board.swift */,
+				0214158C6B9C5D9C1CD26B8F /* timer-preset.swift */,
 			);
 			name = core;
 			path = sources/core;
@@ -78,6 +112,7 @@
 			children = (
 				3CD03A91926A31861A43AEC5 /* app */,
 				8CDDC40D6067B2B510E58599 /* core */,
+				2F3ADF43D7506550D1A94877 /* watch */,
 				69CF53765A0A6688884A036F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -164,6 +199,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				B68AAD2676D1AB14F7424E4B /* stopwatch.swift in Sources */,
+				D93672CBA766083E7EF33604 /* timer-board.swift in Sources */,
+				E2C6CE5DC17BDD70698318AE /* timer-card-view.swift in Sources */,
+				7971579EB42D3E83D275DEC1 /* timer-editor-view.swift in Sources */,
+				0A07E37C8F6F6017DA174DB5 /* timer-preset.swift in Sources */,
+				50E4A5BB98113D4E3BFEB6EA /* timer-store.swift in Sources */,
+				E757DF4BB1DC392DA8EFF065 /* watch-adapters.swift in Sources */,
+				1351331F7E307A067AC66DA9 /* watch-home-view.swift in Sources */,
+				7B16214305FC23593B626C25 /* watch-theme.swift in Sources */,
 				5024F3B33870F45E9FA28ABC /* zerotap-app.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -173,6 +216,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				94D21C2183B80CB4030CAB02 /* stopwatch.swift in Sources */,
+				2B1A992F71E8748C095860ED /* timer-board.swift in Sources */,
+				835B98A0782FAC2D56E2B824 /* timer-preset.swift in Sources */,
 				4B99CBF2AF07A7F6CF01FDF1 /* zerotap-app.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

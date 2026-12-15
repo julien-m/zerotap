@@ -35,4 +35,17 @@ struct Stopwatch {
         let short = String(format: "%02lld:%02lld.%03lld", minutes, seconds, milliseconds)
         return hours > 0 ? String(format: "%02lld:", hours) + short : short
     }
+
+    /// Stable main digits ("mm:ss", or "h:mm:ss" after an hour) and a secondary two-digit
+    /// hundredths fraction, for layouts that de-emphasize the fraction.
+    static func displayParts(_ duration: Duration) -> (main: String, fraction: String) {
+        let components = max(duration, .zero).components
+        let hours = components.seconds / 3_600
+        let minutes = (components.seconds / 60) % 60
+        let seconds = components.seconds % 60
+        let hundredths = components.attoseconds / 10_000_000_000_000_000
+        let short = String(format: "%02lld:%02lld", minutes, seconds)
+        let main = hours > 0 ? String(format: "%lld:", hours) + short : short
+        return (main, String(format: "%02lld", hundredths))
+    }
 }
