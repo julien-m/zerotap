@@ -3,7 +3,7 @@ import SwiftUI
 @main
 struct ZeroTapApp: App {
     #if os(watchOS)
-    @State private var timerStore = TimerStore.live()
+    @State private var timerStore = TimerStore.live
     #endif
 
     var body: some Scene {

@@ -18,7 +18,7 @@ The watch app is one scrolling screen, without tabs or a mode switch:
 
 - **Stopwatch on top:** large white monospaced digits with a secondary hundredths fraction, a compact Reset and a lime Start/Pause. Reset keeps the running or stopped state, as on iPhone. While it runs and the large digits scroll out of view, a compact readout appears directly below the native system time; tap it to scroll back up.
 - **Reusable timers below:** add a timer, name it, pick its duration with the Digital Crown (up to 99:59) and optionally enable one haptic pre-alert, any number of seconds strictly between zero and the duration (for example 10 s or 1:30 before the end). Timers are saved locally on the watch (`UserDefaults`, key `zerotap.timer-presets.v1`); nothing is seeded.
-- **One active timer at a time, alongside the stopwatch.** A running or paused timer holds the slot; other timers show *Attend · <name> en cours* and the engine refuses to start them. Reset returns the timer to its full duration. A running timer immediately counts down again and keeps the slot. Resetting a paused timer returns it to Ready and frees the slot. Pause freezes the remaining time and resume continues from it. At zero the timer shows *Terminé* and frees the slot; another timer can start at that exact moment.
+- **One countdown at a time, alongside the stopwatch.** The lime outline and digits show which timer is running. Starting a different timer returns the previous timer to its configured duration and cancels its alerts. Resetting a running timer immediately restarts its countdown at full duration. Pause freezes the remaining time and resume continues from it. At zero the timer shows *Terminé*.
 - The watch labels are French, following the approved design; the iPhone screen is unchanged.
 
 ### Alerts: what runs where
@@ -57,7 +57,7 @@ xcodebuild -project ZeroTap.xcodeproj -scheme ZeroTapWatch -destination 'generic
 xcodebuild -project ZeroTap.xcodeproj -scheme ZeroTapWatch -destination 'generic/platform=watchOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
-The tests cover preset validation (pre-alert strictly inside the duration, no 60 s cap), the single active slot (running and paused block, reset while running retains the slot, reset while paused and expiry free it), pause/resume, deadline and pre-alert scheduling, obsolete alerts after reset/restart and display formatting.
+The tests cover preset validation, switching the active timer, reset, pause and resume, restoring a timing session, expiry and pre-alert scheduling, obsolete alerts, and display formatting.
 
 To run on a dedicated simulator, build for `generic/platform=watchOS Simulator` and install the `.app` from the derived data with `xcrun simctl install <udid> <path>/ZeroTapWatch.app`, then `xcrun simctl launch <udid> app.zerotap.ios.watchkitapp`.
 
@@ -65,6 +65,6 @@ Elapsed time comes from Swift's continuous monotonic clock, rather than counting
 
 ## Current scope
 
-Each device runs its own stopwatch. The Apple Watch also supports reusable countdowns, and sessions do not synchronize between devices. Stopwatch and running timer state are held in memory and reset if the app process is terminated. Timer configurations persist on the watch. The iPhone and Apple Watch targets share the [app icon catalog](resources/assets.xcassets). Device validation, distribution signing, and App Store submission are still pending.
+Each device runs its own stopwatch. The Apple Watch also supports reusable countdowns, and sessions do not synchronize between devices. On the watch, the current stopwatch and countdown recover when the app is reopened. Allow ZeroTap notifications to receive timer alerts while using the watch face or another app. The iPhone and Apple Watch targets share the [app icon catalog](resources/assets.xcassets). Device validation, distribution signing, and App Store submission are still pending.
 
 Read [the stopwatch engine](sources/core/stopwatch.swift), [the timer engine](sources/core/timer-board.swift), [the iPhone screen](sources/app/zerotap-app.swift), [the watch screen](sources/watch/watch-home-view.swift), and the behavior tests in [tests](tests).

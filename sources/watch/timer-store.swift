@@ -7,6 +7,14 @@ import os
 protocol TimerPresetStoring {
     func load() -> [TimerPreset]
     func save(_ presets: [TimerPreset])
+    func loadSession() -> WatchTimingCheckpoint?
+    func saveSession(_ checkpoint: WatchTimingCheckpoint)
+}
+
+/// One local snapshot updated by stopwatch and timer commands.
+struct WatchTimingCheckpoint: Codable {
+    let stopwatch: Stopwatch.Checkpoint
+    let timers: TimerBoard.Checkpoint
 }
 
 /// Hands timer alerts to the system so they reach the wearer while ZeroTap is suspended.
@@ -15,8 +23,8 @@ protocol TimerAlertScheduling: AnyObject {
     /// True when the system accepted this exact alert, so it owns its delivery; false when
     /// notifications are not allowed, the alert was too close to schedule or adding it failed.
     func isScheduled(presetID: UUID, run: Int, kind: TimerAlertKind) -> Bool
-    /// Removes alerts left by a previous process, whose in-memory countdown no longer exists.
-    func purge(presetIDs: [UUID])
+    /// Keeps system alerts for the recovered run and restores any missing future alerts.
+    func reconcile(board: TimerBoard)
     func replace(presetID: UUID, name: String, alerts: [ScheduledAlert])
     func cancel(presetID: UUID)
 }
@@ -41,6 +49,7 @@ final class TimerStore {
     static let staleAlertTolerance: Duration = .seconds(2)
 
     private(set) var board: TimerBoard
+    private(set) var stopwatch: Stopwatch
 
     @ObservationIgnored private let presetStore: any TimerPresetStoring
     @ObservationIgnored private let alertScheduler: any TimerAlertScheduling
@@ -55,11 +64,25 @@ final class TimerStore {
         self.presetStore = presetStore
         self.alertScheduler = alertScheduler
         self.feedback = feedback
-        board = TimerBoard(presets: presetStore.load())
-        alertScheduler.purge(presetIDs: board.presets.map(\.id))
+        let persisted = presetStore.loadSession()
+        let now = ContinuousClock.now
+        let wallTime = Date.now
+        board = TimerBoard(presets: presetStore.load(), checkpoint: persisted?.timers, at: now, wallTime: wallTime)
+        stopwatch = Stopwatch(checkpoint: persisted?.stopwatch, at: now, wallTime: wallTime)
+        alertScheduler.reconcile(board: board)
     }
 
     var presets: [TimerPreset] { board.presets }
+
+    func toggleStopwatch() {
+        stopwatch.toggle()
+        saveSession()
+    }
+
+    func resetStopwatch() {
+        stopwatch.reset()
+        saveSession()
+    }
 
     func toggle(_ id: UUID) {
         do {
@@ -76,6 +99,7 @@ final class TimerStore {
     func save(_ preset: TimerPreset) throws {
         try board.upsert(preset)
         presetStore.save(board.presets)
+        saveSession()
     }
 
     func delete(_ id: UUID) {
@@ -90,7 +114,10 @@ final class TimerStore {
     /// Mirrors the scene phase; returning to the foreground reconciles timers that ended meanwhile.
     func setForeground(_ isActive: Bool) {
         isForeground = isActive
-        if isActive { processDue() }
+        if isActive {
+            processDue()
+            alertScheduler.reconcile(board: board)
+        }
     }
 
     /// Called when the system presents one of our notifications while ZeroTap runs.
@@ -115,6 +142,7 @@ final class TimerStore {
     }
 
     private func apply(_ effects: [TimerEffect]) {
+        if !effects.isEmpty { saveSession() }
         for effect in effects {
             switch effect {
             case .scheduleAlerts(let presetID, let alerts):
@@ -130,6 +158,15 @@ final class TimerStore {
             }
         }
         scheduleDueCheck()
+    }
+
+    private func saveSession() {
+        let now = ContinuousClock.now
+        let wallTime = Date.now
+        presetStore.saveSession(WatchTimingCheckpoint(
+            stopwatch: stopwatch.checkpoint(at: now, wallTime: wallTime),
+            timers: board.checkpoint(at: now, wallTime: wallTime)
+        ))
     }
 
     private func scheduleDueCheck() {

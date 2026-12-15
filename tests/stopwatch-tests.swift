@@ -1,5 +1,20 @@
+import Foundation
 import Testing
 @testable import ZeroTapCore
+
+@Test func runningStopwatchSurvivesProcessRelaunch() throws {
+    let start = ContinuousClock.now
+    let wallStart = Date(timeIntervalSinceReferenceDate: 1_000)
+    var stopwatch = Stopwatch()
+    stopwatch.toggle(at: start)
+    let checkpoint = stopwatch.checkpoint(at: start.advanced(by: .seconds(10)), wallTime: wallStart)
+    let data = try JSONEncoder().encode(checkpoint)
+    let saved = try JSONDecoder().decode(Stopwatch.Checkpoint.self, from: data)
+    let reopened = start.advanced(by: .seconds(30))
+    let recovered = Stopwatch(checkpoint: saved, at: reopened, wallTime: wallStart.addingTimeInterval(20))
+    #expect(recovered.isRunning)
+    #expect(recovered.elapsed(at: reopened) == .seconds(30))
+}
 
 @Test func stopFreezesAndStartResumes() {
     let start = ContinuousClock.now

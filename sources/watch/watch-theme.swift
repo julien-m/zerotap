@@ -7,7 +7,6 @@ enum WatchTheme {
     static let surface = Color(white: 0.13)
     static let control = Color(white: 0.22)
     static let secondaryText = Color(white: 0.64)
-    static let disabledText = Color(white: 0.42)
     static let cardRadius: CGFloat = 16
     /// Minimum hit area for watch controls, even when the glyph is drawn smaller.
     static let minimumTarget: CGFloat = 44

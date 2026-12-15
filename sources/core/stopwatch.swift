@@ -2,8 +2,29 @@ import Foundation
 
 /// A monotonic stopwatch: display refreshes never advance its state.
 struct Stopwatch {
+    /// Local snapshot used to reconstruct a monotonic stopwatch after the app relaunches.
+    struct Checkpoint: Codable {
+        let elapsed: Duration
+        let runningAsOf: Date?
+    }
+
     private var startedAt: ContinuousClock.Instant?
     private var accumulated: Duration = .zero
+
+    init() {}
+
+    init(checkpoint: Checkpoint?, at instant: ContinuousClock.Instant, wallTime: Date) {
+        guard let checkpoint, checkpoint.elapsed >= .zero else { return }
+        accumulated = checkpoint.elapsed
+        if let savedAt = checkpoint.runningAsOf {
+            accumulated += .seconds(max(wallTime.timeIntervalSince(savedAt), 0))
+            startedAt = instant
+        }
+    }
+
+    func checkpoint(at instant: ContinuousClock.Instant, wallTime: Date) -> Checkpoint {
+        Checkpoint(elapsed: elapsed(at: instant), runningAsOf: isRunning ? wallTime : nil)
+    }
 
     var isRunning: Bool { startedAt != nil }
 

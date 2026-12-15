@@ -4,9 +4,10 @@ import SwiftUI
 import UserNotifications
 import WatchKit
 
-/// Stores timer configurations as JSON in the app's local defaults; running state stays in memory.
+/// Stores timer configurations and the current timing session in local defaults.
 struct UserDefaultsPresetStore: TimerPresetStoring {
     static let key = "zerotap.timer-presets.v1"
+    private static let sessionKey = "zerotap.timing-session.v1"
 
     private let defaults: UserDefaults
     private let logger = Logger(subsystem: "app.zerotap", category: "timer-presets")
@@ -31,6 +32,24 @@ struct UserDefaultsPresetStore: TimerPresetStoring {
             defaults.set(try JSONEncoder().encode(presets), forKey: Self.key)
         } catch {
             logger.error("event=presets_encode_failed count=\(presets.count, privacy: .public)")
+        }
+    }
+
+    func loadSession() -> WatchTimingCheckpoint? {
+        guard let data = defaults.data(forKey: Self.sessionKey) else { return nil }
+        do {
+            return try JSONDecoder().decode(WatchTimingCheckpoint.self, from: data)
+        } catch {
+            logger.error("event=timing_session_decode_failed")
+            return nil
+        }
+    }
+
+    func saveSession(_ checkpoint: WatchTimingCheckpoint) {
+        do {
+            defaults.set(try JSONEncoder().encode(checkpoint), forKey: Self.sessionKey)
+        } catch {
+            logger.error("event=timing_session_encode_failed")
         }
     }
 }
@@ -71,37 +90,60 @@ final class NotificationAlertScheduler: TimerAlertScheduling {
         scheduledRuns[Self.identifier(presetID: presetID, kind: kind)] == run
     }
 
-    func purge(presetIDs: [UUID]) {
+    func reconcile(board: TimerBoard) {
         enqueue { [center] in
-            center.removePendingNotificationRequests(withIdentifiers: presetIDs.flatMap(Self.identifiers))
+            let pending = await center.pendingNotificationRequests()
+            var stale: [String] = []
+            self.scheduledRuns = [:]
+            for request in pending where request.identifier.hasPrefix(Self.identifierPrefix) {
+                let info = request.content.userInfo
+                if let alert = Self.parse(identifier: request.identifier, kindName: info["kind"] as? String),
+                   let run = info["run"] as? Int,
+                   board.isCurrent(presetID: alert.presetID, run: run, kind: alert.kind) {
+                    self.scheduledRuns[request.identifier] = run
+                } else {
+                    stale.append(request.identifier)
+                }
+            }
+            center.removePendingNotificationRequests(withIdentifiers: stale)
             let status = await center.notificationSettings().authorizationStatus
             self.deliversAlerts = status == .authorized || status == .provisional
+            guard self.deliversAlerts else { return }
+            for alert in board.pendingAlerts() where !self.isScheduled(
+                presetID: alert.presetID, run: alert.run, kind: alert.kind
+            ) {
+                await self.schedule(alert, name: board.preset(alert.presetID)?.name ?? "")
+            }
         }
     }
 
     func replace(presetID: UUID, name: String, alerts: [ScheduledAlert]) {
-        enqueue { [center, logger] in
+        enqueue { [center] in
             let identifiers = Self.identifiers(presetID: presetID)
             center.removePendingNotificationRequests(withIdentifiers: identifiers)
             center.removeDeliveredNotifications(withIdentifiers: identifiers)
             identifiers.forEach { self.scheduledRuns[$0] = nil }
             guard await self.ensureAuthorization() else { return }
             for alert in alerts {
-                let interval = ContinuousClock.now.duration(to: alert.fireAt)
-                guard interval >= Self.minimumLeadTime else { continue }
-                let identifier = Self.identifier(presetID: presetID, kind: alert.kind)
-                let request = UNNotificationRequest(
-                    identifier: identifier,
-                    content: Self.content(name: name, run: alert.run, kind: alert.kind),
-                    trigger: UNTimeIntervalNotificationTrigger(timeInterval: Self.seconds(interval), repeats: false)
-                )
-                do {
-                    try await center.add(request)
-                    self.scheduledRuns[identifier] = alert.run
-                } catch {
-                    logger.error("event=alert_schedule_failed kind=\(Self.kindName(alert.kind), privacy: .public)")
-                }
+                await self.schedule(alert, name: name)
             }
+        }
+    }
+
+    private func schedule(_ alert: ScheduledAlert, name: String) async {
+        let interval = ContinuousClock.now.duration(to: alert.fireAt)
+        guard interval >= Self.minimumLeadTime else { return }
+        let identifier = Self.identifier(presetID: alert.presetID, kind: alert.kind)
+        let request = UNNotificationRequest(
+            identifier: identifier,
+            content: Self.content(name: name, run: alert.run, kind: alert.kind),
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: Self.seconds(interval), repeats: false)
+        )
+        do {
+            try await center.add(request)
+            scheduledRuns[identifier] = alert.run
+        } catch {
+            logger.error("event=alert_schedule_failed kind=\(Self.kindName(alert.kind), privacy: .public)")
         }
     }
 
@@ -216,7 +258,7 @@ struct DeviceAlertFeedback: TimerAlertFeedback {
 
 extension TimerStore {
     /// Production wiring: local defaults, system notifications and device haptics.
-    static func live() -> TimerStore {
+    static let live: TimerStore = {
         let center = UNUserNotificationCenter.current()
         let delegate = TimerNotificationDelegate()
         center.delegate = delegate
@@ -228,7 +270,7 @@ extension TimerStore {
         delegate.store = store
         liveDelegate = delegate
         return store
-    }
+    }()
 
     /// The notification center keeps only a weak reference to its delegate.
     @MainActor private static var liveDelegate: TimerNotificationDelegate?

@@ -2,8 +2,7 @@ import SwiftUI
 
 /// One reusable timer: remaining time, status, independent reset and start/pause.
 ///
-/// When another timer holds the single active slot, the start control is disabled and the
-/// status names the timer in progress; the board refuses the start as well.
+/// Starting another timer replaces the current run. Accent text and a border mark the running timer.
 struct TimerCard: View {
     let preset: TimerPreset
     let store: TimerStore
@@ -13,15 +12,14 @@ struct TimerCard: View {
 
     var body: some View {
         let status = store.board.status(of: preset.id)
-        // Locked rows refresh too, so the slot frees on screen at the exact end of the other timer.
+        let running = isRunning(status)
         TimelineView(.animation(
             minimumInterval: isLuminanceReduced ? 1 : 0.25,
             // Keep counting at 1 Hz in Always On (inactive, reduced luminance).
-            paused: !(isRunning(status) || isWaitingForRunningTimer) || (!isLive && !isLuminanceReduced)
+            paused: !running || (!isLive && !isLuminanceReduced)
         )) { _ in
             let now = ContinuousClock.now
             let remaining = store.board.remaining(of: preset.id, at: now)
-            let isLocked = !store.board.canStart(preset.id, at: now)
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 HStack(alignment: .center, spacing: Spacing.sm) {
                     Button(action: onEdit) {
@@ -33,7 +31,7 @@ struct TimerCard: View {
                             Text(TimerPreset.display(remaining))
                                 .font(.system(size: 32, weight: .semibold, design: .rounded))
                                 .monospacedDigit()
-                                .foregroundStyle(isLocked ? WatchTheme.disabledText : .white)
+                                .foregroundStyle(running ? WatchTheme.accent : .white)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.5)
                                 .layoutPriority(1)
@@ -45,16 +43,16 @@ struct TimerCard: View {
                     .disabled(isActive)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(preset.name)
-                    .accessibilityValue("\(TimerPreset.display(remaining)), \(statusText(status, isLocked: isLocked))")
+                    .accessibilityValue("\(TimerPreset.display(remaining)), \(statusText(status))")
                     .accessibilityHint(isActive ? "Réinitialisez pour modifier" : "Modifier le minuteur")
                     .accessibilityIdentifier("timer-card-\(preset.id.uuidString)")
 
                     HStack(spacing: Spacing.xs) {
                         resetButton
-                        toggleButton(status, isLocked: isLocked)
+                        toggleButton(status)
                     }
                 }
-                statusLine(status, isLocked: isLocked)
+                statusLine(status)
                 if isActive {
                     ProgressView(value: progress(remaining))
                         .tint(WatchTheme.accent)
@@ -63,15 +61,18 @@ struct TimerCard: View {
             }
             .padding(Spacing.md)
             .background(WatchTheme.surface, in: RoundedRectangle(cornerRadius: WatchTheme.cardRadius))
+            .overlay {
+                if running {
+                    RoundedRectangle(cornerRadius: WatchTheme.cardRadius)
+                        .strokeBorder(WatchTheme.accent, lineWidth: 2)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
         }
     }
 
     private var isActive: Bool { store.board.activePresetID == preset.id }
-
-    private var isWaitingForRunningTimer: Bool {
-        guard let otherID = store.board.activePresetID, otherID != preset.id else { return false }
-        return isRunning(store.board.status(of: otherID))
-    }
 
     private func isRunning(_ status: TimerStatus) -> Bool {
         if case .running = status { return true }
@@ -95,19 +96,18 @@ struct TimerCard: View {
         .accessibilityIdentifier("timer-reset-\(preset.id.uuidString)")
     }
 
-    private func toggleButton(_ status: TimerStatus, isLocked: Bool) -> some View {
+    private func toggleButton(_ status: TimerStatus) -> some View {
         let (title, symbol) = toggleAppearance(status)
         return Button {
             store.toggle(preset.id)
         } label: {
             Image(systemName: symbol)
                 .font(.body.weight(.bold))
-                .foregroundStyle(isLocked ? WatchTheme.disabledText : WatchTheme.accent)
+                .foregroundStyle(isRunning(status) ? .black : WatchTheme.accent)
                 .frame(width: WatchTheme.minimumTarget, height: WatchTheme.minimumTarget)
-                .background(isLocked ? WatchTheme.control : WatchTheme.accentFill, in: Circle())
+                .background(isRunning(status) ? WatchTheme.accent : WatchTheme.accentFill, in: Circle())
         }
         .buttonStyle(.plain)
-        .disabled(isLocked)
         .accessibilityLabel("\(title) \(preset.name)")
         .accessibilityIdentifier("timer-toggle-\(preset.id.uuidString)")
     }
@@ -120,10 +120,7 @@ struct TimerCard: View {
         }
     }
 
-    private func statusText(_ status: TimerStatus, isLocked: Bool) -> String {
-        if isLocked, let otherID = store.board.activePresetID, let other = store.board.preset(otherID) {
-            return "Attend · \(other.name) en cours"
-        }
+    private func statusText(_ status: TimerStatus) -> String {
         let length = TimerPreset.shortDuration(seconds: preset.durationSeconds)
         switch status {
         case .ready: return "Prêt · \(length)"
@@ -133,10 +130,10 @@ struct TimerCard: View {
         }
     }
 
-    private func statusLine(_ status: TimerStatus, isLocked: Bool) -> some View {
+    private func statusLine(_ status: TimerStatus) -> some View {
         HStack(spacing: Spacing.xs) {
-            Text(statusText(status, isLocked: isLocked))
-                .foregroundStyle(status == .finished ? WatchTheme.accent : WatchTheme.secondaryText)
+            Text(statusText(status))
+                .foregroundStyle(status == .finished || isRunning(status) ? WatchTheme.accent : WatchTheme.secondaryText)
                 .lineLimit(2)
             if let advance = preset.advanceAlertSeconds {
                 Label(TimerPreset.shortDuration(seconds: advance), systemImage: "applewatch.radiowaves.left.and.right")

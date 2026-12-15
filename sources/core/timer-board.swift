@@ -30,8 +30,6 @@ enum TimerEffect: Equatable, Sendable {
 /// Commands refused by the board.
 enum TimerBoardError: Error, Equatable, Sendable {
     case unknownPreset(UUID)
-    /// Another timer holds the single active slot (running or paused).
-    case slotOccupied(by: UUID)
     /// The timer occupies the active slot and cannot be edited.
     case presetIsActive(UUID)
     /// Pause or resume was requested for a timer that is not in the matching phase.
@@ -49,9 +47,28 @@ enum TimerStatus: Equatable, Sendable {
 /// Reusable countdowns sharing one active slot, independent from the stopwatch.
 ///
 /// Timing comes from injected monotonic instants, never from display ticks. A running or
-/// paused timer occupies the slot. Expiry, deletion or resetting a paused timer frees it.
+/// paused timer occupies the slot until it is cleared or replaced by another timer.
 /// Commands return the effects needed to replace or cancel alerts as the countdown changes.
 struct TimerBoard: Sendable {
+    /// State of the one active slot plus run identifiers needed to reject obsolete alerts.
+    struct Checkpoint: Codable {
+        struct Active: Codable {
+            enum Phase: Codable {
+                case running(deadline: Date)
+                case paused(remaining: Duration)
+            }
+
+            let presetID: UUID
+            let run: Int
+            let phase: Phase
+            let advanceHandled: Bool
+        }
+
+        let active: Active?
+        let finished: [UUID: Int]
+        let lastRun: Int
+    }
+
     private struct ActiveTimer: Sendable {
         enum Phase: Sendable {
             case running(endsAt: ContinuousClock.Instant)
@@ -73,6 +90,50 @@ struct TimerBoard: Sendable {
 
     init(presets: [TimerPreset] = []) {
         self.presets = presets
+    }
+
+    init(presets: [TimerPreset], checkpoint: Checkpoint?, at now: ContinuousClock.Instant, wallTime: Date) {
+        self.init(presets: presets)
+        guard let checkpoint, (0 ... Int.max / 2).contains(checkpoint.lastRun) else { return }
+        lastRun = checkpoint.lastRun
+        let presetIDs = Set(presets.map(\.id))
+        finished = checkpoint.finished.filter { presetIDs.contains($0.key) && (1 ... max(1, lastRun)).contains($0.value) }
+        guard let state = checkpoint.active, let preset = preset(state.presetID),
+              state.run > 0, state.run <= lastRun else { return }
+        let phase: ActiveTimer.Phase
+        switch state.phase {
+        case .running(let deadline):
+            let seconds = deadline.timeIntervalSince(wallTime)
+            guard seconds.isFinite else { return }
+            if seconds <= 0 {
+                finished[state.presetID] = state.run
+                return
+            }
+            phase = .running(endsAt: now.advanced(by: min(.seconds(seconds), preset.duration)))
+        case .paused(let remaining):
+            guard remaining > .zero, remaining <= preset.duration else { return }
+            phase = .paused(remaining: remaining)
+        }
+        finished[state.presetID] = nil
+        active = ActiveTimer(presetID: state.presetID, run: state.run, phase: phase, advanceHandled: state.advanceHandled)
+    }
+
+    func checkpoint(at now: ContinuousClock.Instant, wallTime: Date) -> Checkpoint {
+        let saved = active.map { active -> Checkpoint.Active in
+            let phase: Checkpoint.Active.Phase
+            switch active.phase {
+            case .running(let endsAt):
+                let remaining = now.duration(to: endsAt).components
+                phase = .running(deadline: wallTime.addingTimeInterval(
+                    Double(remaining.seconds) + Double(remaining.attoseconds) / 1e18
+                ))
+            case .paused(let remaining):
+                phase = .paused(remaining: remaining)
+            }
+            return Checkpoint.Active(presetID: active.presetID, run: active.run, phase: phase,
+                                     advanceHandled: active.advanceHandled)
+        }
+        return Checkpoint(active: saved, finished: finished, lastRun: lastRun)
     }
 
     var activePresetID: UUID? { active?.presetID }
@@ -98,14 +159,6 @@ struct TimerBoard: Sendable {
         case .paused(let remaining): return remaining
         case .finished: return .zero
         }
-    }
-
-    /// Whether the start control of this timer is available, enforcing the single slot.
-    /// A running timer whose end has passed no longer blocks, even before `handleDue(at:)` runs.
-    func canStart(_ id: UUID, at now: ContinuousClock.Instant) -> Bool {
-        guard let active, active.presetID != id else { return true }
-        if case .running(let endsAt) = active.phase { return now >= endsAt }
-        return false
     }
 
     /// Whether an alert from `run` still matches what the timer shows; reset, restart or pause
@@ -155,7 +208,7 @@ struct TimerBoard: Sendable {
         var effects = handleDue(at: now)
         if let active {
             if active.presetID == id { throw TimerBoardError.invalidTransition(id) }
-            throw TimerBoardError.slotOccupied(by: active.presetID)
+            effects += stopAndClear(active.presetID)
         }
         effects.append(beginRun(for: preset, at: now))
         return effects
@@ -253,7 +306,7 @@ struct TimerBoard: Sendable {
         return effects
     }
 
-    private func pendingAlerts() -> [ScheduledAlert] {
+    func pendingAlerts() -> [ScheduledAlert] {
         guard let active, case .running(let endsAt) = active.phase else { return [] }
         var alerts: [ScheduledAlert] = []
         if !active.advanceHandled, let advance = preset(active.presetID)?.advanceAlert {

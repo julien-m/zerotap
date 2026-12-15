@@ -11,16 +11,79 @@ private extension TimerPreset {
 
 private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets: presets) }
 
-@Test func testStartSecondTimerWhileFirstRunsIsRefused() throws {
+@Test func activeCountdownSurvivesProcessRelaunch() throws {
+    let start = ContinuousClock.now
+    let wallStart = Date(timeIntervalSinceReferenceDate: 1_000)
+    let timer = TimerPreset.stub(advance: 10), other = TimerPreset.stub()
+    var before = board(timer, other)
+    _ = try before.start(timer.id, at: start)
+    let data = try JSONEncoder().encode(before.checkpoint(at: start, wallTime: wallStart))
+    let saved = try JSONDecoder().decode(TimerBoard.Checkpoint.self, from: data)
+
+    let reopened = start.advanced(by: .seconds(25))
+    var recovered = TimerBoard(presets: [timer, other], checkpoint: saved,
+                               at: reopened, wallTime: wallStart.addingTimeInterval(25))
+    #expect(recovered.remaining(of: timer.id, at: reopened) == .seconds(65))
+    #expect(recovered.activePresetID == timer.id)
+    #expect(recovered.pendingAlerts().map(\.kind) == [.advance(seconds: 10), .expiry])
+    let expiry = start.advanced(by: .seconds(90))
+    let kinds: [TimerAlertKind] = recovered.handleDue(at: expiry).compactMap { effect in
+        if case .alertDue(_, _, let kind, _) = effect { return kind }
+        return nil
+    }
+    #expect(kinds == [.advance(seconds: 10), .expiry])
+    #expect(recovered.status(of: timer.id) == .finished)
+    #expect(recovered.activePresetID == nil)
+}
+
+@Test func pausedCountdownStaysFrozenAcrossRelaunch() throws {
+    let start = ContinuousClock.now
+    let wall = Date(timeIntervalSinceReferenceDate: 1_000)
+    let timer = TimerPreset.stub(), other = TimerPreset.stub()
+    var before = board(timer, other)
+    _ = try before.start(timer.id, at: start)
+    let pausedAt = start.advanced(by: .seconds(30))
+    _ = try before.pause(timer.id, at: pausedAt)
+    let saved = before.checkpoint(at: pausedAt, wallTime: wall)
+    let reopened = pausedAt.advanced(by: .seconds(600))
+    let recovered = TimerBoard(presets: [timer, other], checkpoint: saved,
+                               at: reopened, wallTime: wall.addingTimeInterval(600))
+    #expect(recovered.status(of: timer.id) == .paused(remaining: .seconds(60)))
+    #expect(recovered.pendingAlerts().isEmpty)
+    #expect(recovered.activePresetID == timer.id)
+}
+
+@Test func recoveryAfterDeadlineFinishesTheTimerWithoutReplayingAlerts() throws {
+    let start = ContinuousClock.now
+    let wall = Date(timeIntervalSinceReferenceDate: 1_000)
+    let timer = TimerPreset.stub(advance: 10), other = TimerPreset.stub()
+    var before = board(timer, other)
+    _ = try before.start(timer.id, at: start)
+    let saved = before.checkpoint(at: start, wallTime: wall)
+    let reopened = start.advanced(by: .seconds(95))
+    var recovered = TimerBoard(presets: [timer, other], checkpoint: saved,
+                               at: reopened, wallTime: wall.addingTimeInterval(95))
+    #expect(recovered.status(of: timer.id) == .finished)
+    #expect(recovered.pendingAlerts().isEmpty)
+    #expect(recovered.handleDue(at: reopened).isEmpty)
+    #expect(recovered.activePresetID == nil)
+    #expect(recovered.isCurrent(presetID: timer.id, run: 1, kind: .expiry))
+}
+
+@Test func startingAnotherTimerResetsPreviousAndCancelsItsAlerts() throws {
     let start = ContinuousClock.now
     let plank = TimerPreset.stub(name: "Gainage"), rest = TimerPreset.stub(name: "Repos")
     var timers = board(plank, rest)
     _ = try timers.start(plank.id, at: start)
-    #expect(!timers.canStart(rest.id, at: start.advanced(by: .seconds(1))))
-    #expect(throws: TimerBoardError.slotOccupied(by: plank.id)) {
-        try timers.start(rest.id, at: start.advanced(by: .seconds(1)))
-    }
-    #expect(timers.status(of: rest.id) == .ready)
+    let switchedAt = start.advanced(by: .seconds(53))
+    let effects = try timers.toggle(rest.id, at: switchedAt)
+    #expect(effects == [.cancelAlerts(presetID: plank.id), .scheduleAlerts(presetID: rest.id, alerts: [
+        ScheduledAlert(presetID: rest.id, run: 2, kind: .expiry, fireAt: switchedAt.advanced(by: rest.duration))
+    ])])
+    #expect(timers.status(of: plank.id) == .ready)
+    #expect(timers.remaining(of: plank.id, at: switchedAt) == plank.duration)
+    #expect(timers.activePresetID == rest.id)
+    #expect(!timers.isCurrent(presetID: plank.id, run: 1, kind: .expiry))
 }
 
 @Test func testPausedTimerKeepsSlotUntilReset() throws {
@@ -29,13 +92,26 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     var timers = board(plank, rest)
     _ = try timers.start(plank.id, at: start)
     #expect(try timers.pause(plank.id, at: start.advanced(by: .seconds(5))) == [.cancelAlerts(presetID: plank.id)])
-    #expect(throws: TimerBoardError.slotOccupied(by: plank.id)) { try timers.start(rest.id, at: start) }
+    #expect(timers.activePresetID == plank.id)
     #expect(timers.reset(plank.id, at: start.advanced(by: .seconds(5))) == [.cancelAlerts(presetID: plank.id)])
     #expect(timers.status(of: plank.id) == .ready)
     #expect(timers.remaining(of: plank.id, at: start) == .seconds(90))
-    #expect(timers.canStart(rest.id, at: start))
+    #expect(timers.activePresetID == nil)
     _ = try timers.start(rest.id, at: start.advanced(by: .seconds(6)))
     #expect(timers.activePresetID == rest.id)
+}
+
+@Test func startingAnotherTimerAlsoResetsAPausedTimer() throws {
+    let start = ContinuousClock.now
+    let first = TimerPreset.stub(), second = TimerPreset.stub()
+    var timers = board(first, second)
+    _ = try timers.start(first.id, at: start)
+    let pausedAt = start.advanced(by: .seconds(25))
+    _ = try timers.pause(first.id, at: pausedAt)
+    _ = try timers.toggle(second.id, at: pausedAt)
+    #expect(timers.status(of: first.id) == .ready)
+    #expect(timers.remaining(of: first.id, at: pausedAt) == first.duration)
+    #expect(timers.activePresetID == second.id)
 }
 
 @Test func testResetRunningTimerRestartsFromFullDurationAndReschedulesAlerts() throws {
@@ -55,7 +131,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     #expect(timers.status(of: plank.id) == .running(endsAt: deadline))
     #expect(timers.remaining(of: plank.id, at: resetAt) == .seconds(90))
     #expect(timers.remaining(of: plank.id, at: resetAt.advanced(by: .seconds(1))) == .seconds(89))
-    #expect(!timers.canStart(rest.id, at: resetAt))
+    #expect(timers.activePresetID == plank.id)
     #expect(!timers.isCurrent(presetID: plank.id, run: 1, kind: .expiry))
 }
 
@@ -87,7 +163,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     #expect(timers.remaining(of: plank.id, at: deadline) == .zero)
     #expect(timers.handleDue(at: deadline.advanced(by: .seconds(1))) == [])
     #expect(timers.nextDueInstant == nil)
-    #expect(timers.canStart(rest.id, at: deadline))
+    #expect(timers.remaining(of: plank.id, at: deadline) == .zero)
 }
 
 @Test func testAdvanceAlertSchedulesAndFiresOnceBeforeExpiry() throws {
@@ -170,13 +246,13 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     #expect(throws: TimerBoardError.presetIsActive(plank.id)) { try timers.upsert(edited) }
 }
 
-@Test func testToggleOnOneTimerCannotPauseAnother() throws {
+@Test func testPauseCommandCannotPauseAnotherTimer() throws {
     let start = ContinuousClock.now
     let plank = TimerPreset.stub(), rest = TimerPreset.stub()
     var timers = board(plank, rest)
     _ = try timers.toggle(plank.id, at: start)
-    #expect(throws: TimerBoardError.slotOccupied(by: plank.id)) { try timers.toggle(rest.id, at: start) }
     #expect(throws: TimerBoardError.invalidTransition(rest.id)) { try timers.pause(rest.id, at: start) }
+    #expect(timers.activePresetID == plank.id)
 }
 
 @Test func testOtherTimerStartsAtExactDeadlineWithoutPriorDueCheck() throws {
@@ -185,8 +261,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     var timers = board(plank, rest)
     _ = try timers.start(plank.id, at: start)
     let deadline = start.advanced(by: .seconds(30))
-    #expect(!timers.canStart(rest.id, at: deadline.advanced(by: .milliseconds(-1))))
-    #expect(timers.canStart(rest.id, at: deadline))
+    #expect(timers.remaining(of: plank.id, at: deadline) == .zero)
     // No handleDue ran: the start itself finishes the previous timer and reports its expiry once.
     let effects = try timers.toggle(rest.id, at: deadline)
     #expect(effects == [

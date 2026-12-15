@@ -17,7 +17,6 @@ struct WatchHomeView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
-    @State private var stopwatch = Stopwatch()
     @State private var isChronoScrolledAway = false
     /// Height reserved by the compact header; also the hysteresis band that prevents
     /// the header from flickering when its own inset shifts the measured chrono frame.
@@ -31,9 +30,11 @@ struct WatchHomeView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.base) {
                         ChronoSection(
-                            stopwatch: $stopwatch,
+                            stopwatch: store.stopwatch,
                             isLive: scenePhase == .active,
-                            isLuminanceReduced: isLuminanceReduced
+                            isLuminanceReduced: isLuminanceReduced,
+                            onReset: store.resetStopwatch,
+                            onToggle: store.toggleStopwatch
                         )
                         .id(Self.chronoAnchor)
                         .onGeometryChange(for: CGFloat.self) { geometry in
@@ -59,10 +60,10 @@ struct WatchHomeView: View {
                 .accessibilityIdentifier("home-scroll")
                 // Below the native top bar and system time, never beside them.
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    if stopwatch.isRunning && isChronoScrolledAway {
+                    if store.stopwatch.isRunning && isChronoScrolledAway {
                         HStack(spacing: 0) {
                             Spacer(minLength: 0)
-                            CompactChronoButton(stopwatch: stopwatch, isLive: scenePhase == .active) {
+                            CompactChronoButton(stopwatch: store.stopwatch, isLive: scenePhase == .active) {
                                 withAnimation { proxy.scrollTo(Self.chronoAnchor, anchor: .top) }
                             }
                         }
@@ -85,9 +86,11 @@ struct WatchHomeView: View {
 
 /// Large stopwatch with stable digits, a secondary fraction and compact actions.
 private struct ChronoSection: View {
-    @Binding var stopwatch: Stopwatch
+    let stopwatch: Stopwatch
     let isLive: Bool
     let isLuminanceReduced: Bool
+    let onReset: () -> Void
+    let onToggle: () -> Void
 
     var body: some View {
         VStack(spacing: Spacing.xs) {
@@ -119,7 +122,7 @@ private struct ChronoSection: View {
             }
             HStack(spacing: Spacing.sm) {
                 Button {
-                    stopwatch.reset()
+                    onReset()
                 } label: {
                     Image(systemName: "arrow.counterclockwise")
                         .font(.footnote.weight(.semibold))
@@ -134,7 +137,7 @@ private struct ChronoSection: View {
                 .accessibilityIdentifier("chrono-reset-btn")
 
                 Button {
-                    stopwatch.toggle()
+                    onToggle()
                 } label: {
                     Label(primaryTitle, systemImage: stopwatch.isRunning ? "pause.fill" : "play.fill")
                         .font(.footnote.weight(.semibold))
