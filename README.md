@@ -65,6 +65,6 @@ Elapsed time comes from Swift's continuous monotonic clock, rather than counting
 
 ## Current scope
 
-This is an initial native implementation. Each device runs its own stopwatch; iPhone and Apple Watch sessions do not synchronize. Stopwatch and running timer state are held in memory and reset if the app process is terminated; timer configurations persist on the watch. App icons, device validation, distribution signing, and App Store submission are still pending.
+Each device runs its own stopwatch. The Apple Watch also supports reusable countdowns, and sessions do not synchronize between devices. Stopwatch and running timer state are held in memory and reset if the app process is terminated. Timer configurations persist on the watch. The iPhone and Apple Watch targets share the [app icon catalog](resources/assets.xcassets). Device validation, distribution signing, and App Store submission are still pending.
 
 Read [the stopwatch engine](sources/core/stopwatch.swift), [the timer engine](sources/core/timer-board.swift), [the iPhone screen](sources/app/zerotap-app.swift), [the watch screen](sources/watch/watch-home-view.swift), and the behavior tests in [tests](tests).

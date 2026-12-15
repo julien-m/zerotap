@@ -11,6 +11,7 @@
 		1351331F7E307A067AC66DA9 /* watch-home-view.swift in Sources */ = {isa = PBXBuildFile; fileRef = C654BB51E69D7ADC80C7A1F2 /* watch-home-view.swift */; };
 		2B1A992F71E8748C095860ED /* timer-board.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B342F8AB4905494457D6D71 /* timer-board.swift */; };
 		4B99CBF2AF07A7F6CF01FDF1 /* zerotap-app.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A443E1B0B6C23FEE587D595 /* zerotap-app.swift */; };
+		4CA063282487E05E6072F447 /* assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 53A3F94269174878F116A9B2 /* assets.xcassets */; };
 		5024F3B33870F45E9FA28ABC /* zerotap-app.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A443E1B0B6C23FEE587D595 /* zerotap-app.swift */; };
 		50E4A5BB98113D4E3BFEB6EA /* timer-store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23C8BD88190E47F65239C3B9 /* timer-store.swift */; };
 		7441A5FD3887743644BA4EEE /* ZeroTapWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B80AB7B41931113EFFF5DBAA /* ZeroTapWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -22,6 +23,7 @@
 		D93672CBA766083E7EF33604 /* timer-board.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B342F8AB4905494457D6D71 /* timer-board.swift */; };
 		E2C6CE5DC17BDD70698318AE /* timer-card-view.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9864E298A2BD215493DC3034 /* timer-card-view.swift */; };
 		E757DF4BB1DC392DA8EFF065 /* watch-adapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F0D5401B8C061F41ED43C9E /* watch-adapters.swift */; };
+		F6EE96B89024F3634F508FD1 /* assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 53A3F94269174878F116A9B2 /* assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -52,6 +54,7 @@
 		0214158C6B9C5D9C1CD26B8F /* timer-preset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-preset.swift"; sourceTree = "<group>"; };
 		23C8BD88190E47F65239C3B9 /* timer-store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-store.swift"; sourceTree = "<group>"; };
 		3B342F8AB4905494457D6D71 /* timer-board.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-board.swift"; sourceTree = "<group>"; };
+		53A3F94269174878F116A9B2 /* assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = assets.xcassets; sourceTree = "<group>"; };
 		5EAF766CE9BF1BD9E65BA92A /* stopwatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = stopwatch.swift; sourceTree = "<group>"; };
 		663257E250B982532C5610F5 /* timer-editor-view.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-editor-view.swift"; sourceTree = "<group>"; };
 		6A443E1B0B6C23FEE587D595 /* zerotap-app.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "zerotap-app.swift"; sourceTree = "<group>"; };
@@ -112,9 +115,18 @@
 			children = (
 				3CD03A91926A31861A43AEC5 /* app */,
 				8CDDC40D6067B2B510E58599 /* core */,
+				FFFAE27357B6EBAADFCD4ED7 /* resources */,
 				2F3ADF43D7506550D1A94877 /* watch */,
 				69CF53765A0A6688884A036F /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		FFFAE27357B6EBAADFCD4ED7 /* resources */ = {
+			isa = PBXGroup;
+			children = (
+				53A3F94269174878F116A9B2 /* assets.xcassets */,
+			);
+			path = resources;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -125,6 +137,7 @@
 			buildConfigurationList = 1965A17A780369A599592E95 /* Build configuration list for PBXNativeTarget "ZeroTapWatch" */;
 			buildPhases = (
 				96A3185A502FE3AE1DD0EE54 /* Sources */,
+				D5C8AD439011E9DA50AE9D38 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -142,6 +155,7 @@
 			buildConfigurationList = EE2CC965D2DD94A8D91FFA5D /* Build configuration list for PBXNativeTarget "ZeroTap" */;
 			buildPhases = (
 				A3F41A99432D37BE2D7C8A62 /* Sources */,
+				D0781B53D3D0585097B33FB3 /* Resources */,
 				CE6E6DAA717C0A46A34A0028 /* Embed Watch Content */,
 			);
 			buildRules = (
@@ -192,6 +206,25 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D0781B53D3D0585097B33FB3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4CA063282487E05E6072F447 /* assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D5C8AD439011E9DA50AE9D38 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F6EE96B89024F3634F508FD1 /* assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		96A3185A502FE3AE1DD0EE54 /* Sources */ = {
@@ -251,6 +284,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -282,7 +316,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -368,6 +402,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -399,7 +434,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
