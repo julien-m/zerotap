@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0A07E37C8F6F6017DA174DB5 /* timer-preset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0214158C6B9C5D9C1CD26B8F /* timer-preset.swift */; };
+		0D70F39621C03C95012B0472 /* countdown-widget-state.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19C8D2D3F09AA603713FB0C4 /* countdown-widget-state.swift */; };
 		1351331F7E307A067AC66DA9 /* watch-home-view.swift in Sources */ = {isa = PBXBuildFile; fileRef = C654BB51E69D7ADC80C7A1F2 /* watch-home-view.swift */; };
 		2B1A992F71E8748C095860ED /* timer-board.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B342F8AB4905494457D6D71 /* timer-board.swift */; };
 		4B99CBF2AF07A7F6CF01FDF1 /* zerotap-app.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A443E1B0B6C23FEE587D595 /* zerotap-app.swift */; };
@@ -18,15 +19,26 @@
 		7971579EB42D3E83D275DEC1 /* timer-editor-view.swift in Sources */ = {isa = PBXBuildFile; fileRef = 663257E250B982532C5610F5 /* timer-editor-view.swift */; };
 		7B16214305FC23593B626C25 /* watch-theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92712CD85B95B5E46E2847C /* watch-theme.swift */; };
 		835B98A0782FAC2D56E2B824 /* timer-preset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0214158C6B9C5D9C1CD26B8F /* timer-preset.swift */; };
+		84069F92A6E5CE00FEB1CE3A /* ZeroTapWatchWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F1C4034EB8463EF422489481 /* ZeroTapWatchWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		94D21C2183B80CB4030CAB02 /* stopwatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EAF766CE9BF1BD9E65BA92A /* stopwatch.swift */; };
 		B68AAD2676D1AB14F7424E4B /* stopwatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EAF766CE9BF1BD9E65BA92A /* stopwatch.swift */; };
+		D2ABD86CF5706DC181360E13 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 63A7E1753DCA4A051F44E823 /* Localizable.xcstrings */; };
 		D93672CBA766083E7EF33604 /* timer-board.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B342F8AB4905494457D6D71 /* timer-board.swift */; };
 		E2C6CE5DC17BDD70698318AE /* timer-card-view.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9864E298A2BD215493DC3034 /* timer-card-view.swift */; };
 		E757DF4BB1DC392DA8EFF065 /* watch-adapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F0D5401B8C061F41ED43C9E /* watch-adapters.swift */; };
+		F3DFBD7B5F78DB98644B4C05 /* countdown-widget-state.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19C8D2D3F09AA603713FB0C4 /* countdown-widget-state.swift */; };
 		F6EE96B89024F3634F508FD1 /* assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 53A3F94269174878F116A9B2 /* assets.xcassets */; };
+		F852A6A51D917E44D5779336 /* countdown-widget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A429CC69C346AD81B63C03 /* countdown-widget.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		5CDECE183C7488719AE46D12 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E9423DA7E732D385F3404906 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1E7CCFD57822641E78031DC5;
+			remoteInfo = ZeroTapWatchWidget;
+		};
 		81D3D8843525B60A9BC699A6 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = E9423DA7E732D385F3404906 /* Project object */;
@@ -37,6 +49,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		9A3973433570E7E1073F15A2 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				84069F92A6E5CE00FEB1CE3A /* ZeroTapWatchWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		CE6E6DAA717C0A46A34A0028 /* Embed Watch Content */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -52,10 +75,12 @@
 
 /* Begin PBXFileReference section */
 		0214158C6B9C5D9C1CD26B8F /* timer-preset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-preset.swift"; sourceTree = "<group>"; };
+		19C8D2D3F09AA603713FB0C4 /* countdown-widget-state.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "countdown-widget-state.swift"; sourceTree = "<group>"; };
 		23C8BD88190E47F65239C3B9 /* timer-store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-store.swift"; sourceTree = "<group>"; };
 		3B342F8AB4905494457D6D71 /* timer-board.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-board.swift"; sourceTree = "<group>"; };
 		53A3F94269174878F116A9B2 /* assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = assets.xcassets; sourceTree = "<group>"; };
 		5EAF766CE9BF1BD9E65BA92A /* stopwatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = stopwatch.swift; sourceTree = "<group>"; };
+		63A7E1753DCA4A051F44E823 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		663257E250B982532C5610F5 /* timer-editor-view.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-editor-view.swift"; sourceTree = "<group>"; };
 		6A443E1B0B6C23FEE587D595 /* zerotap-app.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "zerotap-app.swift"; sourceTree = "<group>"; };
 		7F0D5401B8C061F41ED43C9E /* watch-adapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "watch-adapters.swift"; sourceTree = "<group>"; };
@@ -64,6 +89,8 @@
 		B80AB7B41931113EFFF5DBAA /* ZeroTapWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ZeroTapWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C654BB51E69D7ADC80C7A1F2 /* watch-home-view.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "watch-home-view.swift"; sourceTree = "<group>"; };
 		D92712CD85B95B5E46E2847C /* watch-theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "watch-theme.swift"; sourceTree = "<group>"; };
+		F1A429CC69C346AD81B63C03 /* countdown-widget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "countdown-widget.swift"; sourceTree = "<group>"; };
+		F1C4034EB8463EF422489481 /* ZeroTapWatchWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ZeroTapWatchWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -90,13 +117,32 @@
 			path = sources/app;
 			sourceTree = "<group>";
 		};
+		5A3E44F88DF918506A496C0A /* widget */ = {
+			isa = PBXGroup;
+			children = (
+				F1A429CC69C346AD81B63C03 /* countdown-widget.swift */,
+			);
+			name = widget;
+			path = sources/widget;
+			sourceTree = "<group>";
+		};
 		69CF53765A0A6688884A036F /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				9075236258F85B48E5D99162 /* ZeroTap.app */,
 				B80AB7B41931113EFFF5DBAA /* ZeroTapWatch.app */,
+				F1C4034EB8463EF422489481 /* ZeroTapWatchWidget.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		88634903F364A9E9F1388539 /* widget-localizations */ = {
+			isa = PBXGroup;
+			children = (
+				63A7E1753DCA4A051F44E823 /* Localizable.xcstrings */,
+			);
+			name = "widget-localizations";
+			path = "resources/widget-localizations";
 			sourceTree = "<group>";
 		};
 		8CDDC40D6067B2B510E58599 /* core */ = {
@@ -117,8 +163,20 @@
 				8CDDC40D6067B2B510E58599 /* core */,
 				FFFAE27357B6EBAADFCD4ED7 /* resources */,
 				2F3ADF43D7506550D1A94877 /* watch */,
+				5A3E44F88DF918506A496C0A /* widget */,
+				88634903F364A9E9F1388539 /* widget-localizations */,
+				D48A2E32D19F397B1663D355 /* widget-shared */,
 				69CF53765A0A6688884A036F /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		D48A2E32D19F397B1663D355 /* widget-shared */ = {
+			isa = PBXGroup;
+			children = (
+				19C8D2D3F09AA603713FB0C4 /* countdown-widget-state.swift */,
+			);
+			name = "widget-shared";
+			path = "sources/widget-shared";
 			sourceTree = "<group>";
 		};
 		FFFAE27357B6EBAADFCD4ED7 /* resources */ = {
@@ -132,16 +190,36 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		1E7CCFD57822641E78031DC5 /* ZeroTapWatchWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0D6F1CA074242D2129DE631 /* Build configuration list for PBXNativeTarget "ZeroTapWatchWidget" */;
+			buildPhases = (
+				43301A56DEE671D8E7F269F5 /* Sources */,
+				5A6075D8328390F0403B6141 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ZeroTapWatchWidget;
+			packageProductDependencies = (
+			);
+			productName = ZeroTapWatchWidget;
+			productReference = F1C4034EB8463EF422489481 /* ZeroTapWatchWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		2928F75CF3D8005D9267AAE3 /* ZeroTapWatch */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 1965A17A780369A599592E95 /* Build configuration list for PBXNativeTarget "ZeroTapWatch" */;
 			buildPhases = (
 				96A3185A502FE3AE1DD0EE54 /* Sources */,
 				D5C8AD439011E9DA50AE9D38 /* Resources */,
+				9A3973433570E7E1073F15A2 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				99D2385565AD4D7169DA94C7 /* PBXTargetDependency */,
 			);
 			name = ZeroTapWatch;
 			packageProductDependencies = (
@@ -179,8 +257,13 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					1E7CCFD57822641E78031DC5 = {
+						ProvisioningStyle = Automatic;
+						SystemCapabilities = "[\"com.apple.ApplicationGroups.iOS\": [\"enabled\": 1]]";
+					};
 					2928F75CF3D8005D9267AAE3 = {
 						ProvisioningStyle = Automatic;
+						SystemCapabilities = "[\"com.apple.ApplicationGroups.iOS\": [\"enabled\": 1]]";
 					};
 					D701C8BFB2D83A6B1CF80D4F = {
 						ProvisioningStyle = Automatic;
@@ -193,6 +276,7 @@
 			knownRegions = (
 				Base,
 				en,
+				fr,
 			);
 			mainGroup = A1D26E6BBB27F20620BA18F1;
 			minimizedProjectReferenceProxies = 1;
@@ -203,11 +287,20 @@
 			targets = (
 				D701C8BFB2D83A6B1CF80D4F /* ZeroTap */,
 				2928F75CF3D8005D9267AAE3 /* ZeroTapWatch */,
+				1E7CCFD57822641E78031DC5 /* ZeroTapWatchWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		5A6075D8328390F0403B6141 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D2ABD86CF5706DC181360E13 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D0781B53D3D0585097B33FB3 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -227,10 +320,20 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		43301A56DEE671D8E7F269F5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0D70F39621C03C95012B0472 /* countdown-widget-state.swift in Sources */,
+				F852A6A51D917E44D5779336 /* countdown-widget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		96A3185A502FE3AE1DD0EE54 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F3DFBD7B5F78DB98644B4C05 /* countdown-widget-state.swift in Sources */,
 				B68AAD2676D1AB14F7424E4B /* stopwatch.swift in Sources */,
 				D93672CBA766083E7EF33604 /* timer-board.swift in Sources */,
 				E2C6CE5DC17BDD70698318AE /* timer-card-view.swift in Sources */,
@@ -263,6 +366,11 @@
 			target = 2928F75CF3D8005D9267AAE3 /* ZeroTapWatch */;
 			targetProxy = 81D3D8843525B60A9BC699A6 /* PBXContainerItemProxy */;
 		};
+		99D2385565AD4D7169DA94C7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1E7CCFD57822641E78031DC5 /* ZeroTapWatchWidget */;
+			targetProxy = 5CDECE183C7488719AE46D12 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -270,6 +378,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = resources/watch.entitlements;
+				INFOPLIST_FILE = "resources/watch-info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = ZeroTap;
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = app.zerotap.ios;
@@ -316,7 +426,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -336,7 +446,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -366,6 +476,25 @@
 			};
 			name = Debug;
 		};
+		3507868116BBA5E733C521DB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = resources/widget.entitlements;
+				INFOPLIST_FILE = "resources/widget-info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.zerotap.ios.watchkitapp.widget;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
 		76D7F7500363D315FDB517EA /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -384,10 +513,31 @@
 			};
 			name = Release;
 		};
+		90A0338DEA28A4D13BD2FB7E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = resources/widget.entitlements;
+				INFOPLIST_FILE = "resources/widget-info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.zerotap.ios.watchkitapp.widget;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
 		F401C11CA4E1E614ADBAB5EF /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = resources/watch.entitlements;
+				INFOPLIST_FILE = "resources/watch-info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = ZeroTap;
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = app.zerotap.ios;
@@ -434,7 +584,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -448,7 +598,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -476,6 +626,15 @@
 			buildConfigurations = (
 				1F34747961703E7080BB8423 /* Debug */,
 				F982864BE687A504AC86358C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B0D6F1CA074242D2129DE631 /* Build configuration list for PBXNativeTarget "ZeroTapWatchWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				90A0338DEA28A4D13BD2FB7E /* Debug */,
+				3507868116BBA5E733C521DB /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

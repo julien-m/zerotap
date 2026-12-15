@@ -11,17 +11,16 @@ enum TimerEditorTarget: Hashable, Identifiable {
 /// Single scrolling watch screen: the stopwatch on top, reusable timers below.
 ///
 /// While the stopwatch runs and its large digits have scrolled out of view, a compact
-/// readout sits in the top bar under the system time; tapping it scrolls back up.
+/// readout sits in the native top bar; tapping it scrolls back up.
 struct WatchHomeView: View {
     private static let chronoAnchor = "chrono"
+    private static let timersAnchor = "timers"
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     @State private var isChronoScrolledAway = false
-    /// Height reserved by the compact header; also the hysteresis band that prevents
-    /// the header from flickering when its own inset shifts the measured chrono frame.
-    private static let compactHeaderHeight: CGFloat = WatchTheme.minimumTarget
     @State private var editorTarget: TimerEditorTarget?
+    @State private var widgetRequest: UUID?
     let store: TimerStore
 
     var body: some View {
@@ -41,35 +40,38 @@ struct WatchHomeView: View {
                             geometry.frame(in: .scrollView).maxY
                         } action: { maxY in
                             if isChronoScrolledAway {
-                                if maxY > Spacing.base + Self.compactHeaderHeight { isChronoScrolledAway = false }
+                                if maxY > Spacing.base + Spacing.xs { isChronoScrolledAway = false }
                             } else if maxY < Spacing.base {
                                 isChronoScrolledAway = true
                             }
                         }
                         TimersSection(
                             store: store,
-                            isLive: scenePhase == .active,
                             isLuminanceReduced: isLuminanceReduced,
                             onEdit: { editorTarget = .existing($0) },
                             onAdd: { editorTarget = .new }
                         )
+                        .id(Self.timersAnchor)
                     }
                     .padding(.horizontal, Spacing.xs)
                     .padding(.bottom, Spacing.sm)
                 }
                 .accessibilityIdentifier("home-scroll")
-                // Below the native top bar and system time, never beside them.
-                .safeAreaInset(edge: .top, spacing: 0) {
+                .onChange(of: widgetRequest) { _, _ in
+                    if let id = store.board.activePresetID {
+                        proxy.scrollTo(id, anchor: .top)
+                    } else {
+                        proxy.scrollTo(Self.timersAnchor, anchor: .top)
+                    }
+                }
+                .toolbar {
                     if store.stopwatch.isRunning && isChronoScrolledAway {
-                        HStack(spacing: 0) {
-                            Spacer(minLength: 0)
+                        ToolbarItem(placement: .topBarLeading) {
                             CompactChronoButton(stopwatch: store.stopwatch, isLive: scenePhase == .active) {
                                 withAnimation { proxy.scrollTo(Self.chronoAnchor, anchor: .top) }
                             }
+                            .tint(WatchTheme.surface)
                         }
-                        .padding(.horizontal, Spacing.xs)
-                        .frame(height: Self.compactHeaderHeight)
-                        .background(.black)
                     }
                 }
             }
@@ -78,6 +80,11 @@ struct WatchHomeView: View {
             }
         }
         .tint(WatchTheme.accent)
+        .onOpenURL { url in
+            guard url == CountdownWidgetState.url else { return }
+            editorTarget = nil
+            widgetRequest = UUID()
+        }
         .onChange(of: scenePhase, initial: true) { _, phase in
             store.setForeground(phase == .active)
         }
@@ -170,30 +177,21 @@ private struct CompactChronoButton: View {
 
     var body: some View {
         Button(action: action) {
-            TimelineView(.animation(minimumInterval: 1 / 10, paused: !isLive)) { _ in
+            TimelineView(.animation(minimumInterval: 1, paused: !isLive)) { _ in
                 let parts = Stopwatch.displayParts(stopwatch.elapsed())
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.xxs) {
                     Image(systemName: "stopwatch")
                         .foregroundStyle(WatchTheme.accent)
                     Text(parts.main).foregroundStyle(.white)
-                    Text(",\(parts.fraction)")
-                        .font(.caption2)
-                        .foregroundStyle(WatchTheme.secondaryText)
                 }
                 .font(.footnote.weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1)
-                .padding(.horizontal, Spacing.sm)
-                .padding(.vertical, Spacing.xs)
-                .background(WatchTheme.surface, in: Capsule())
-                .frame(minHeight: WatchTheme.minimumTarget)
-                .contentShape(Rectangle())
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Chrono en cours")
                 .accessibilityValue(parts.main)
             }
         }
-        .buttonStyle(.plain)
         .accessibilityHint("Remonte au grand chrono")
         .accessibilityIdentifier("chrono-compact-btn")
     }
@@ -202,7 +200,6 @@ private struct CompactChronoButton: View {
 /// Reusable timers list with its header, empty state and add action.
 private struct TimersSection: View {
     let store: TimerStore
-    let isLive: Bool
     let isLuminanceReduced: Bool
     let onEdit: (UUID) -> Void
     let onAdd: () -> Void
@@ -235,10 +232,10 @@ private struct TimersSection: View {
                 TimerCard(
                     preset: preset,
                     store: store,
-                    isLive: isLive,
                     isLuminanceReduced: isLuminanceReduced,
                     onEdit: { onEdit(preset.id) }
                 )
+                .id(preset.id)
             }
 
             Button(action: onAdd) {

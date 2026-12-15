@@ -3,6 +3,7 @@ import os
 import SwiftUI
 import UserNotifications
 import WatchKit
+import WidgetKit
 
 /// Stores timer configurations and the current timing session in local defaults.
 struct UserDefaultsPresetStore: TimerPresetStoring {
@@ -10,6 +11,7 @@ struct UserDefaultsPresetStore: TimerPresetStoring {
     private static let sessionKey = "zerotap.timing-session.v1"
 
     private let defaults: UserDefaults
+    private let widgetDefaults = UserDefaults(suiteName: CountdownWidgetState.group)
     private let logger = Logger(subsystem: "app.zerotap", category: "timer-presets")
 
     init(defaults: UserDefaults = .standard) {
@@ -45,11 +47,29 @@ struct UserDefaultsPresetStore: TimerPresetStoring {
         }
     }
 
-    func saveSession(_ checkpoint: WatchTimingCheckpoint) {
+    func saveSession(_ checkpoint: WatchTimingCheckpoint, runningPreset: TimerPreset?) {
         do {
             defaults.set(try JSONEncoder().encode(checkpoint), forKey: Self.sessionKey)
         } catch {
             logger.error("event=timing_session_encode_failed")
+        }
+        updateWidget(with: checkpoint, preset: runningPreset)
+    }
+
+    private func updateWidget(with checkpoint: WatchTimingCheckpoint, preset: TimerPreset?) {
+        guard let widgetDefaults else { return }
+        let state: CountdownWidgetState?
+        if let preset, case .running(let deadline) = checkpoint.timers.active?.phase, deadline > Date.now {
+            state = CountdownWidgetState(name: preset.name, deadline: deadline)
+        } else {
+            state = nil
+        }
+        do {
+            if try CountdownWidgetState.update(state, in: widgetDefaults) {
+                WidgetCenter.shared.reloadTimelines(ofKind: CountdownWidgetState.kind)
+            }
+        } catch {
+            logger.error("event=widget_countdown_encode_failed")
         }
     }
 }
@@ -244,13 +264,20 @@ final class TimerNotificationDelegate: NSObject, UNUserNotificationCenterDelegat
 /// Plays watch haptics and posts a VoiceOver announcement for in-app alerts.
 /// The simulator accepts these calls but produces no physical vibration.
 struct DeviceAlertFeedback: TimerAlertFeedback {
-    func play(_ kind: TimerAlertKind, timerName: String) {
+    private static let repeatDelay: Duration = .milliseconds(700)
+
+    func play(_ kind: TimerAlertKind, timerName: String, repeatWhileCurrent: @escaping @MainActor () -> Bool) {
+        WKInterfaceDevice.current().play(.notification)
+        // WatchKit supplies fixed patterns. Repeat the same pattern while this alert is current.
+        Task { @MainActor in
+            try await Task.sleep(for: Self.repeatDelay)
+            guard repeatWhileCurrent() else { return }
+            WKInterfaceDevice.current().play(.notification)
+        }
         switch kind {
         case .advance(let seconds):
-            WKInterfaceDevice.current().play(.directionUp)
             AccessibilityNotification.Announcement("\(timerName) : plus que \(TimerPreset.shortDuration(seconds: seconds))").post()
         case .expiry:
-            WKInterfaceDevice.current().play(.notification)
             AccessibilityNotification.Announcement("\(timerName) terminé").post()
         }
     }

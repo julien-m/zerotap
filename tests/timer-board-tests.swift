@@ -181,6 +181,8 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
         .alertDue(presetID: plank.id, run: 1, kind: .advance(seconds: 90), lateness: .milliseconds(20))
     ])
     #expect(timers.handleDue(at: advanceAt.advanced(by: .seconds(1))) == [])
+    #expect(timers.status(of: plank.id) == .running(endsAt: deadline))
+    #expect(timers.remaining(of: plank.id, at: advanceAt.advanced(by: .seconds(1))) == .seconds(89))
     #expect(timers.nextDueInstant == deadline)
 }
 

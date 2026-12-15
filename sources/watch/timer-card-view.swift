@@ -6,7 +6,6 @@ import SwiftUI
 struct TimerCard: View {
     let preset: TimerPreset
     let store: TimerStore
-    let isLive: Bool
     let isLuminanceReduced: Bool
     let onEdit: () -> Void
 
@@ -15,8 +14,8 @@ struct TimerCard: View {
         let running = isRunning(status)
         TimelineView(.animation(
             minimumInterval: isLuminanceReduced ? 1 : 0.25,
-            // Keep counting at 1 Hz in Always On (inactive, reduced luminance).
-            paused: !running || (!isLive && !isLuminanceReduced)
+            // A transient inactive scene (for example during an alert) isn't a timer pause.
+            paused: !running
         )) { _ in
             let now = ContinuousClock.now
             let remaining = store.board.remaining(of: preset.id, at: now)

@@ -8,7 +8,7 @@ protocol TimerPresetStoring {
     func load() -> [TimerPreset]
     func save(_ presets: [TimerPreset])
     func loadSession() -> WatchTimingCheckpoint?
-    func saveSession(_ checkpoint: WatchTimingCheckpoint)
+    func saveSession(_ checkpoint: WatchTimingCheckpoint, runningPreset: TimerPreset?)
 }
 
 /// One local snapshot updated by stopwatch and timer commands.
@@ -32,7 +32,7 @@ protocol TimerAlertScheduling: AnyObject {
 /// Plays in-app feedback (haptic and VoiceOver announcement) for a due alert.
 @MainActor
 protocol TimerAlertFeedback {
-    func play(_ kind: TimerAlertKind, timerName: String)
+    func play(_ kind: TimerAlertKind, timerName: String, repeatWhileCurrent: @escaping @MainActor () -> Bool)
 }
 
 /// Owns the timer board on the main actor and turns its effects into platform calls.
@@ -70,6 +70,7 @@ final class TimerStore {
         board = TimerBoard(presets: presetStore.load(), checkpoint: persisted?.timers, at: now, wallTime: wallTime)
         stopwatch = Stopwatch(checkpoint: persisted?.stopwatch, at: now, wallTime: wallTime)
         alertScheduler.reconcile(board: board)
+        saveSession()
     }
 
     var presets: [TimerPreset] { board.presets }
@@ -134,7 +135,10 @@ final class TimerStore {
     private func playOnce(presetID: UUID, run: Int, kind: TimerAlertKind) {
         let key = "\(presetID.uuidString).\(run).\(kind == .expiry ? "expiry" : "advance")"
         guard playedAlerts.insert(key).inserted else { return }
-        feedback.play(kind, timerName: board.preset(presetID)?.name ?? "")
+        feedback.play(kind, timerName: board.preset(presetID)?.name ?? "") { [weak self] in
+            guard let self, self.isForeground else { return false }
+            return self.board.isCurrent(presetID: presetID, run: run, kind: kind)
+        }
     }
 
     private func processDue() {
@@ -163,10 +167,12 @@ final class TimerStore {
     private func saveSession() {
         let now = ContinuousClock.now
         let wallTime = Date.now
-        presetStore.saveSession(WatchTimingCheckpoint(
+        let checkpoint = WatchTimingCheckpoint(
             stopwatch: stopwatch.checkpoint(at: now, wallTime: wallTime),
             timers: board.checkpoint(at: now, wallTime: wallTime)
-        ))
+        )
+        let preset = checkpoint.timers.active.flatMap { board.preset($0.presetID) }
+        presetStore.saveSession(checkpoint, runningPreset: preset)
     }
 
     private func scheduleDueCheck() {
