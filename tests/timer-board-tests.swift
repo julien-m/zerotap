@@ -30,12 +30,33 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     _ = try timers.start(plank.id, at: start)
     #expect(try timers.pause(plank.id, at: start.advanced(by: .seconds(5))) == [.cancelAlerts(presetID: plank.id)])
     #expect(throws: TimerBoardError.slotOccupied(by: plank.id)) { try timers.start(rest.id, at: start) }
-    #expect(timers.reset(plank.id) == [.cancelAlerts(presetID: plank.id)])
+    #expect(timers.reset(plank.id, at: start.advanced(by: .seconds(5))) == [.cancelAlerts(presetID: plank.id)])
     #expect(timers.status(of: plank.id) == .ready)
     #expect(timers.remaining(of: plank.id, at: start) == .seconds(90))
     #expect(timers.canStart(rest.id, at: start))
     _ = try timers.start(rest.id, at: start.advanced(by: .seconds(6)))
     #expect(timers.activePresetID == rest.id)
+}
+
+@Test func testResetRunningTimerRestartsFromFullDurationAndReschedulesAlerts() throws {
+    let start = ContinuousClock.now
+    let plank = TimerPreset.stub(seconds: 90, advance: 10), rest = TimerPreset.stub()
+    var timers = board(plank, rest)
+    _ = try timers.start(plank.id, at: start)
+    _ = timers.handleDue(at: start.advanced(by: .seconds(80)))
+
+    let resetAt = start.advanced(by: .seconds(82))
+    let advanceAt = resetAt.advanced(by: .seconds(80))
+    let deadline = resetAt.advanced(by: .seconds(90))
+    #expect(timers.reset(plank.id, at: resetAt) == [.scheduleAlerts(presetID: plank.id, alerts: [
+        ScheduledAlert(presetID: plank.id, run: 2, kind: .advance(seconds: 10), fireAt: advanceAt),
+        ScheduledAlert(presetID: plank.id, run: 2, kind: .expiry, fireAt: deadline)
+    ])])
+    #expect(timers.status(of: plank.id) == .running(endsAt: deadline))
+    #expect(timers.remaining(of: plank.id, at: resetAt) == .seconds(90))
+    #expect(timers.remaining(of: plank.id, at: resetAt.advanced(by: .seconds(1))) == .seconds(89))
+    #expect(!timers.canStart(rest.id, at: resetAt))
+    #expect(!timers.isCurrent(presetID: plank.id, run: 1, kind: .expiry))
 }
 
 @Test func testPauseFreezesAndResumeContinuesFromRemaining() throws {
@@ -118,7 +139,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     let start = ContinuousClock.now
     let plank = TimerPreset.stub(), rest = TimerPreset.stub()
     var timers = board(plank, rest)
-    #expect(timers.reset(rest.id) == [])
+    #expect(timers.reset(rest.id, at: start) == [])
     _ = try timers.start(plank.id, at: start)
     #expect(try timers.delete(plank.id) == [.cancelAlerts(presetID: plank.id)])
     #expect(timers.preset(plank.id) == nil)
@@ -133,7 +154,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     _ = try timers.start(plank.id, at: start)
     _ = timers.handleDue(at: start.advanced(by: .seconds(10)))
     // Resetting a finished timer also clears its delivered end notification.
-    #expect(timers.reset(plank.id) == [.cancelAlerts(presetID: plank.id)])
+    #expect(timers.reset(plank.id, at: start.advanced(by: .seconds(10))) == [.cancelAlerts(presetID: plank.id)])
     #expect(timers.status(of: plank.id) == .ready)
     let again = start.advanced(by: .seconds(20))
     _ = try timers.toggle(plank.id, at: again)
@@ -184,7 +205,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     #expect(timers.isCurrent(presetID: plank.id, run: 1, kind: .advance(seconds: 10)))
     _ = try timers.pause(plank.id, at: start.advanced(by: .seconds(5)))
     #expect(!timers.isCurrent(presetID: plank.id, run: 1, kind: .advance(seconds: 10)))
-    _ = timers.reset(plank.id)
+    _ = timers.reset(plank.id, at: start.advanced(by: .seconds(5)))
     _ = try timers.start(plank.id, at: start.advanced(by: .seconds(6)))
     #expect(!timers.isCurrent(presetID: plank.id, run: 1, kind: .expiry))
     #expect(timers.isCurrent(presetID: plank.id, run: 2, kind: .expiry))
@@ -192,7 +213,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     // The system notification may arrive just after the in-app expiry: still the same run.
     #expect(timers.isCurrent(presetID: plank.id, run: 2, kind: .expiry))
     #expect(!timers.isCurrent(presetID: plank.id, run: 2, kind: .advance(seconds: 10)))
-    _ = timers.reset(plank.id)
+    _ = timers.reset(plank.id, at: start.advanced(by: .seconds(36)))
     #expect(!timers.isCurrent(presetID: plank.id, run: 2, kind: .expiry))
 }
 

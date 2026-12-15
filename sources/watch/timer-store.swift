@@ -70,7 +70,7 @@ final class TimerStore {
     }
 
     func reset(_ id: UUID) {
-        apply(board.reset(id))
+        apply(board.reset(id, at: .now))
     }
 
     func save(_ preset: TimerPreset) throws {

@@ -91,6 +91,7 @@ struct TimerCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Réinitialiser \(preset.name)")
+        .accessibilityHint("Rétablit la durée initiale. Un minuteur en cours continue de décompter.")
         .accessibilityIdentifier("timer-reset-\(preset.id.uuidString)")
     }
 

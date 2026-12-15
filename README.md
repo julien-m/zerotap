@@ -16,15 +16,15 @@ The digital stopwatches in [Apple Clock for iPhone](https://support.apple.com/gu
 
 The watch app is one scrolling screen, without tabs or a mode switch:
 
-- **Stopwatch on top:** large white monospaced digits with a secondary hundredths fraction, a compact Reset and a lime Start/Pause. Reset keeps the running or stopped state, as on iPhone. While it runs and the large digits scroll out of view, a compact readout appears in the top bar under the native system time; tap it to scroll back up.
+- **Stopwatch on top:** large white monospaced digits with a secondary hundredths fraction, a compact Reset and a lime Start/Pause. Reset keeps the running or stopped state, as on iPhone. While it runs and the large digits scroll out of view, a compact readout appears directly below the native system time; tap it to scroll back up.
 - **Reusable timers below:** add a timer, name it, pick its duration with the Digital Crown (up to 99:59) and optionally enable one haptic pre-alert, any number of seconds strictly between zero and the duration (for example 10 s or 1:30 before the end). Timers are saved locally on the watch (`UserDefaults`, key `zerotap.timer-presets.v1`); nothing is seeded.
-- **One active timer at a time, alongside the stopwatch.** A running or paused timer holds the slot; other timers show *Attend · <name> en cours* and the engine refuses to start them. Reset (always available per timer) returns a timer to its full duration, stopped, and frees the slot. Pause freezes the remaining time and resume continues from it. At zero the timer shows *Terminé* and frees the slot; another timer can start at that exact moment.
+- **One active timer at a time, alongside the stopwatch.** A running or paused timer holds the slot; other timers show *Attend · <name> en cours* and the engine refuses to start them. Reset returns the timer to its full duration. A running timer immediately counts down again and keeps the slot. Resetting a paused timer returns it to Ready and frees the slot. Pause freezes the remaining time and resume continues from it. At zero the timer shows *Terminé* and frees the slot; another timer can start at that exact moment.
 - The watch labels are French, following the approved design; the iPhone screen is unchanged.
 
 ### Alerts: what runs where
 
 - Timing comes from the monotonic clock in the shared engine ([timer board](sources/core/timer-board.swift)), not from display refreshes. One supervised task wakes at the next deadline.
-- Pre-alert and end alerts are scheduled as local notifications (`UNTimeIntervalNotificationTrigger`) when a timer starts or resumes, so watchOS delivers them while ZeroTap is in the background or suspended. The permission prompt appears at the first timer start. Pause, reset and delete cancel them (an active timer cannot be edited until reset); resume schedules only alerts that are still ahead. Each alert carries its run number, so one already on its way after a reset or restart is dropped.
+- Pre-alert and end alerts are scheduled as local notifications (`UNTimeIntervalNotificationTrigger`) when a timer starts, resumes, or restarts after a reset, so watchOS delivers them while ZeroTap is in the background or suspended. The permission prompt appears at the first timer start. Pause and delete cancel the alerts. Reset replaces alerts for a running timer and clears them for a paused or finished timer. Resume schedules only alerts that are still ahead. To edit a running timer, pause it and then reset it. Each alert carries its run number, so one already on its way after a reset or restart is dropped.
 - While ZeroTap is active, its own notification is not shown as a banner: the app plays the haptic (`WKInterfaceDevice`) and a VoiceOver announcement instead. With the wrist down (inactive) the system banner and haptic play. Without notification permission, or for an alert the system did not accept, the app plays the haptic itself only while active.
 - Limits: running timer state is in memory, like the stopwatch. If watchOS terminates ZeroTap, pending alerts from that process are removed at the next launch and the timer shows *Prêt*. Time Sensitive notifications and extended runtime sessions are not used (they require an entitlement or a session type that does not fit). Notification delivery timing is decided by watchOS. The simulator accepts haptic calls but produces no vibration; physical haptics need a real watch.
 
@@ -57,7 +57,7 @@ xcodebuild -project ZeroTap.xcodeproj -scheme ZeroTapWatch -destination 'generic
 xcodebuild -project ZeroTap.xcodeproj -scheme ZeroTapWatch -destination 'generic/platform=watchOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
-The tests cover preset validation (pre-alert strictly inside the duration, no 60 s cap), the single active slot (running and paused block, reset and expiry free), pause/resume, deadline and pre-alert scheduling, obsolete alerts after reset/restart and display formatting.
+The tests cover preset validation (pre-alert strictly inside the duration, no 60 s cap), the single active slot (running and paused block, reset while running retains the slot, reset while paused and expiry free it), pause/resume, deadline and pre-alert scheduling, obsolete alerts after reset/restart and display formatting.
 
 To run on a dedicated simulator, build for `generic/platform=watchOS Simulator` and install the `.app` from the derived data with `xcrun simctl install <udid> <path>/ZeroTapWatch.app`, then `xcrun simctl launch <udid> app.zerotap.ios.watchkitapp`.
 

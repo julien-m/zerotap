@@ -32,7 +32,7 @@ enum TimerBoardError: Error, Equatable, Sendable {
     case unknownPreset(UUID)
     /// Another timer holds the single active slot (running or paused).
     case slotOccupied(by: UUID)
-    /// The timer is active and cannot be edited until it is reset or finishes.
+    /// The timer occupies the active slot and cannot be edited.
     case presetIsActive(UUID)
     /// Pause or resume was requested for a timer that is not in the matching phase.
     case invalidTransition(UUID)
@@ -49,9 +49,8 @@ enum TimerStatus: Equatable, Sendable {
 /// Reusable countdowns sharing one active slot, independent from the stopwatch.
 ///
 /// Timing comes from injected monotonic instants, never from display ticks. A running or
-/// paused timer occupies the slot; only reset, deletion or expiry free it. Every command
-/// returns the effects needed to keep system alerts in step, so pause, resume and reset
-/// cannot leave obsolete or duplicate alerts behind.
+/// paused timer occupies the slot. Expiry, deletion or resetting a paused timer frees it.
+/// Commands return the effects needed to replace or cancel alerts as the countdown changes.
 struct TimerBoard: Sendable {
     private struct ActiveTimer: Sendable {
         enum Phase: Sendable {
@@ -143,7 +142,7 @@ struct TimerBoard: Sendable {
 
     mutating func delete(_ id: UUID) throws -> [TimerEffect] {
         guard preset(id) != nil else { throw TimerBoardError.unknownPreset(id) }
-        let effects = reset(id)
+        let effects = stopAndClear(id)
         presets.removeAll { $0.id == id }
         return effects
     }
@@ -158,16 +157,20 @@ struct TimerBoard: Sendable {
             if active.presetID == id { throw TimerBoardError.invalidTransition(id) }
             throw TimerBoardError.slotOccupied(by: active.presetID)
         }
-        finished[id] = nil
+        effects.append(beginRun(for: preset, at: now))
+        return effects
+    }
+
+    private mutating func beginRun(for preset: TimerPreset, at now: ContinuousClock.Instant) -> TimerEffect {
+        finished[preset.id] = nil
         lastRun += 1
         active = ActiveTimer(
-            presetID: id,
+            presetID: preset.id,
             run: lastRun,
             phase: .running(endsAt: now.advanced(by: preset.duration)),
             advanceHandled: false
         )
-        effects.append(.scheduleAlerts(presetID: id, alerts: pendingAlerts()))
-        return effects
+        return .scheduleAlerts(presetID: preset.id, alerts: pendingAlerts())
     }
 
     /// Freezes the remaining time; the timer keeps the slot.
@@ -207,8 +210,16 @@ struct TimerBoard: Sendable {
         }
     }
 
-    /// Returns the timer to its full duration, stopped, and frees the slot if it held it.
-    mutating func reset(_ id: UUID) -> [TimerEffect] {
+    /// Restarts a running timer at full duration. Other states return to ready.
+    mutating func reset(_ id: UUID, at now: ContinuousClock.Instant) -> [TimerEffect] {
+        if case .running(let endsAt) = status(of: id), now < endsAt, let preset = preset(id) {
+            return [beginRun(for: preset, at: now)]
+        }
+        return stopAndClear(id)
+    }
+
+    /// Clears the countdown and its alerts without starting a new run.
+    private mutating func stopAndClear(_ id: UUID) -> [TimerEffect] {
         // A finished timer may still have its delivered end notification on screen.
         if finished.removeValue(forKey: id) != nil { return [.cancelAlerts(presetID: id)] }
         guard active?.presetID == id else { return [] }

@@ -72,7 +72,6 @@ struct WatchHomeView: View {
                     }
                 }
             }
-            .navigationTitle("ZeroTap")
             .navigationDestination(item: $editorTarget) { target in
                 TimerEditorView(store: store, target: target)
             }
