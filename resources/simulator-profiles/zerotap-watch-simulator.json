@@ -1,0 +1,6 @@
+{
+  "name": "zerotap-watch-simulator",
+  "description": "ZeroTap Watch timing and interactive Smart Stack. Keep notifications, widgets, App Intents, accessibility and companion connectivity available.",
+  "except": ["store", "widgets", "other", "connectivity", "siri"],
+  "keep": []
+}

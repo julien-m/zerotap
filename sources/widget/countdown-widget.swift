@@ -35,8 +35,8 @@ private struct CountdownTimelineProvider: TimelineProvider {
         let now = Date.now
         let timer = activeTimer(at: now)
         var entries = [CountdownEntry(date: now, timer: timer)]
-        if let timer {
-            entries.append(CountdownEntry(date: timer.deadline, timer: nil))
+        if let deadline = timer?.deadline {
+            entries.append(CountdownEntry(date: deadline, timer: nil))
         }
         completion(Timeline(entries: entries, policy: .never))
     }
@@ -44,18 +44,19 @@ private struct CountdownTimelineProvider: TimelineProvider {
     @available(watchOS 11, *)
     func relevance() async -> WidgetRelevance<Void> {
         let now = Date.now
-        guard let timer = activeTimer(at: now) else { return WidgetRelevance([]) }
+        guard let deadline = activeTimer(at: now)?.deadline else { return WidgetRelevance([]) }
         let context: RelevantContext
         if #available(watchOS 26, *) {
-            context = .date(range: now...timer.deadline, kind: .scheduled)
+            context = .date(range: now...deadline, kind: .scheduled)
         } else {
-            context = .date(from: now, to: timer.deadline)
+            context = .date(from: now, to: deadline)
         }
         return WidgetRelevance([WidgetRelevanceAttribute(context: context)])
     }
 
     private func activeTimer(at date: Date) -> CountdownWidgetState? {
-        guard let timer = CountdownWidgetState.load(), timer.deadline > date else { return nil }
+        guard let timer = CountdownWidgetState.load() else { return nil }
+        if let deadline = timer.deadline, deadline <= date { return nil }
         return timer
     }
 }
@@ -64,25 +65,43 @@ private struct CountdownWidgetView: View {
     let entry: CountdownEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 4) {
             if let timer = entry.timer {
-                Label(timer.name, systemImage: "timer")
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                Text(timerInterval: entry.date...timer.deadline, countsDown: true)
-                    .font(.title2.weight(.semibold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .widgetAccentable()
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(timer.name, systemImage: "timer")
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                    digits(timer)
+                        .font(.title2.weight(.semibold))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .widgetAccentable()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let id = timer.timerID {
+                    TimingControlButtons(timerID: id, isPaused: timer.pausedSeconds != nil)
+                }
             } else {
-                Label("ZeroTap", systemImage: "timer")
-                    .font(.caption.weight(.semibold))
-                Text("widget.countdown.idle")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Label("ZeroTap", systemImage: "timer")
+                        .font(.caption.weight(.semibold))
+                    Text("widget.countdown.idle")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func digits(_ timer: CountdownWidgetState) -> some View {
+        if let deadline = timer.deadline {
+            Text(timerInterval: entry.date...deadline, countsDown: true)
+        } else if let seconds = timer.pausedSeconds {
+            Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+        }
     }
 }

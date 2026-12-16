@@ -67,11 +67,15 @@ struct UserDefaultsPresetStore: TimerPresetStoring {
     #if os(watchOS)
     private func updateWidget(with checkpoint: TimingCheckpoint, preset: TimerPreset?) {
         guard let widgetDefaults else { return }
-        let state: CountdownWidgetState?
-        if let preset, case .running(let deadline) = checkpoint.timers.active?.phase, deadline > Date.now {
-            state = CountdownWidgetState(name: preset.name, deadline: deadline)
-        } else {
-            state = nil
+        let state = preset.flatMap { preset -> CountdownWidgetState? in
+            switch checkpoint.timers.active?.phase {
+            case .running(let deadline) where deadline > Date.now:
+                CountdownWidgetState(timerID: preset.id, name: preset.name, deadline: deadline, pausedSeconds: nil)
+            case .paused(let remaining):
+                CountdownWidgetState(timerID: preset.id, name: preset.name, deadline: nil,
+                                     pausedSeconds: Int(remaining.components.seconds) + (remaining.components.attoseconds > 0 ? 1 : 0))
+            default: nil
+            }
         }
         do {
             if try CountdownWidgetState.update(state, in: widgetDefaults) {

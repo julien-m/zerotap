@@ -46,8 +46,10 @@ import Testing
     var watch = Stopwatch()
     watch.toggle(at: start)
     watch.toggle(at: start.advanced(by: .seconds(4)))
+    #expect(watch.isPaused)
     watch.reset(at: start.advanced(by: .seconds(9)))
     #expect(!watch.isRunning)
+    #expect(!watch.isPaused)
     #expect(watch.elapsed(at: start.advanced(by: .seconds(30))) == .zero)
 }
 

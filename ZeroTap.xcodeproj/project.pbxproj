@@ -7,13 +7,17 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		04343317D92E3D65F78C4455 /* timing-control-intent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4436B76FDE6BD897FE9A1CEC /* timing-control-intent.swift */; };
 		0A07E37C8F6F6017DA174DB5 /* timer-preset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0214158C6B9C5D9C1CD26B8F /* timer-preset.swift */; };
 		0AC2EC40FDBB41A7899CB183 /* ZeroTapLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4D5C371478285816F046EE91 /* ZeroTapLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		0B3272A9C08E7BD8C104D54E /* timing-activity-attributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD9AA576FE31E989EB08DDAC /* timing-activity-attributes.swift */; };
 		0D70F39621C03C95012B0472 /* countdown-widget-state.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19C8D2D3F09AA603713FB0C4 /* countdown-widget-state.swift */; };
 		1351331F7E307A067AC66DA9 /* watch-home-view.swift in Sources */ = {isa = PBXBuildFile; fileRef = C654BB51E69D7ADC80C7A1F2 /* watch-home-view.swift */; };
 		1C184788283263F475FCC378 /* timer-adapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCF860394196B9AE8577C353 /* timer-adapters.swift */; };
+		242A3439EA8F2CCFCAA2A07A /* timing-control-intent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4436B76FDE6BD897FE9A1CEC /* timing-control-intent.swift */; };
 		2B1A992F71E8748C095860ED /* timer-board.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B342F8AB4905494457D6D71 /* timer-board.swift */; };
+		3107B5E6860A19ECD17A0B53 /* timing-control-intent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4436B76FDE6BD897FE9A1CEC /* timing-control-intent.swift */; };
+		3AFEE986D56C36567D4FAD4C /* timing-control-buttons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29B2AF1C7994EB8D618852F2 /* timing-control-buttons.swift */; };
 		4210E24EDE69155F46AC64DF /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0AE637B89621AD80530333D8 /* Localizable.xcstrings */; };
 		4B99CBF2AF07A7F6CF01FDF1 /* zerotap-app.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A443E1B0B6C23FEE587D595 /* zerotap-app.swift */; };
 		4C296962C793A4A1359BC3F5 /* timing-activity-attributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD9AA576FE31E989EB08DDAC /* timing-activity-attributes.swift */; };
@@ -22,6 +26,7 @@
 		6A158896178858B34A8E60BC /* phone-timer-editor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D41E2E7B35430ED958501869 /* phone-timer-editor.swift */; };
 		6C7D8E8F77A6EF95FF1A8D1E /* phone-live-activity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80ED24FECF9359F1D6062A6A /* phone-live-activity.swift */; };
 		7441A5FD3887743644BA4EEE /* ZeroTapWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B80AB7B41931113EFFF5DBAA /* ZeroTapWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		767E0776D98CA5B6567F172E /* timing-control-intent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4436B76FDE6BD897FE9A1CEC /* timing-control-intent.swift */; };
 		7971579EB42D3E83D275DEC1 /* timer-editor-view.swift in Sources */ = {isa = PBXBuildFile; fileRef = 663257E250B982532C5610F5 /* timer-editor-view.swift */; };
 		7B16214305FC23593B626C25 /* watch-theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92712CD85B95B5E46E2847C /* watch-theme.swift */; };
 		835B98A0782FAC2D56E2B824 /* timer-preset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0214158C6B9C5D9C1CD26B8F /* timer-preset.swift */; };
@@ -30,13 +35,16 @@
 		901B0F6623F7AC8E407E3B73 /* timer-store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F271D5903E34993FE1E06C6 /* timer-store.swift */; };
 		94D21C2183B80CB4030CAB02 /* stopwatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EAF766CE9BF1BD9E65BA92A /* stopwatch.swift */; };
 		97D2259D0A55B54E09FA44D6 /* phone-home-view.swift in Sources */ = {isa = PBXBuildFile; fileRef = E655775000E5A85DB444EA8F /* phone-home-view.swift */; };
+		AFDC075A5CC4282ECB8E293D /* timing-control-buttons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29B2AF1C7994EB8D618852F2 /* timing-control-buttons.swift */; };
 		B68AAD2676D1AB14F7424E4B /* stopwatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EAF766CE9BF1BD9E65BA92A /* stopwatch.swift */; };
 		B8587B4BE484B09BEF833C45 /* timer-adapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCF860394196B9AE8577C353 /* timer-adapters.swift */; };
+		BB3B060C272956AED1A47FF9 /* timing-control-buttons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29B2AF1C7994EB8D618852F2 /* timing-control-buttons.swift */; };
 		BD301AA934A898CD4A945CD9 /* timer-store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F271D5903E34993FE1E06C6 /* timer-store.swift */; };
 		C967ED14A932AF2BAD01EAA9 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0AE637B89621AD80530333D8 /* Localizable.xcstrings */; };
-		D2ABD86CF5706DC181360E13 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 63A7E1753DCA4A051F44E823 /* Localizable.xcstrings */; };
 		D301E897DC3323ACC9F8BF76 /* timing-live-widget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35707339E5D9D0A33FFFFD6C /* timing-live-widget.swift */; };
 		D93672CBA766083E7EF33604 /* timer-board.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B342F8AB4905494457D6D71 /* timer-board.swift */; };
+		D9A07CE6D7B8DA69F7C42DDF /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0AE637B89621AD80530333D8 /* Localizable.xcstrings */; };
+		DB0BDA5A065329896B550516 /* timing-control-buttons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29B2AF1C7994EB8D618852F2 /* timing-control-buttons.swift */; };
 		E2C6CE5DC17BDD70698318AE /* timer-card-view.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9864E298A2BD215493DC3034 /* timer-card-view.swift */; };
 		EB4B9489CEF6E01EEAB93D13 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0AE637B89621AD80530333D8 /* Localizable.xcstrings */; };
 		F3DFBD7B5F78DB98644B4C05 /* countdown-widget-state.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19C8D2D3F09AA603713FB0C4 /* countdown-widget-state.swift */; };
@@ -108,13 +116,14 @@
 		0214158C6B9C5D9C1CD26B8F /* timer-preset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-preset.swift"; sourceTree = "<group>"; };
 		0AE637B89621AD80530333D8 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		19C8D2D3F09AA603713FB0C4 /* countdown-widget-state.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "countdown-widget-state.swift"; sourceTree = "<group>"; };
+		29B2AF1C7994EB8D618852F2 /* timing-control-buttons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timing-control-buttons.swift"; sourceTree = "<group>"; };
 		35707339E5D9D0A33FFFFD6C /* timing-live-widget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timing-live-widget.swift"; sourceTree = "<group>"; };
 		3B342F8AB4905494457D6D71 /* timer-board.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-board.swift"; sourceTree = "<group>"; };
+		4436B76FDE6BD897FE9A1CEC /* timing-control-intent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timing-control-intent.swift"; sourceTree = "<group>"; };
 		4D5C371478285816F046EE91 /* ZeroTapLiveActivity.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ZeroTapLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		53A3F94269174878F116A9B2 /* assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = assets.xcassets; sourceTree = "<group>"; };
 		5EAF766CE9BF1BD9E65BA92A /* stopwatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = stopwatch.swift; sourceTree = "<group>"; };
 		5F271D5903E34993FE1E06C6 /* timer-store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-store.swift"; sourceTree = "<group>"; };
-		63A7E1753DCA4A051F44E823 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		663257E250B982532C5610F5 /* timer-editor-view.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-editor-view.swift"; sourceTree = "<group>"; };
 		6A443E1B0B6C23FEE587D595 /* zerotap-app.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "zerotap-app.swift"; sourceTree = "<group>"; };
 		80ED24FECF9359F1D6062A6A /* phone-live-activity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "phone-live-activity.swift"; sourceTree = "<group>"; };
@@ -185,15 +194,6 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		88634903F364A9E9F1388539 /* widget-localizations */ = {
-			isa = PBXGroup;
-			children = (
-				63A7E1753DCA4A051F44E823 /* Localizable.xcstrings */,
-			);
-			name = "widget-localizations";
-			path = "resources/widget-localizations";
-			sourceTree = "<group>";
-		};
 		8CDDC40D6067B2B510E58599 /* core */ = {
 			isa = PBXGroup;
 			children = (
@@ -214,6 +214,16 @@
 			path = "sources/iphone-live-activity-shared";
 			sourceTree = "<group>";
 		};
+		90215BA213F99BF67351FC06 /* timing-intents */ = {
+			isa = PBXGroup;
+			children = (
+				29B2AF1C7994EB8D618852F2 /* timing-control-buttons.swift */,
+				4436B76FDE6BD897FE9A1CEC /* timing-control-intent.swift */,
+			);
+			name = "timing-intents";
+			path = "sources/timing-intents";
+			sourceTree = "<group>";
+		};
 		A1D26E6BBB27F20620BA18F1 = {
 			isa = PBXGroup;
 			children = (
@@ -224,9 +234,9 @@
 				8E913B048877323146EE853A /* iphone-live-activity-shared */,
 				FFFAE27357B6EBAADFCD4ED7 /* resources */,
 				545A9A168A86DC402B278247 /* timer-localizations */,
+				90215BA213F99BF67351FC06 /* timing-intents */,
 				2F3ADF43D7506550D1A94877 /* watch */,
 				5A3E44F88DF918506A496C0A /* widget */,
-				88634903F364A9E9F1388539 /* widget-localizations */,
 				D48A2E32D19F397B1663D355 /* widget-shared */,
 				69CF53765A0A6688884A036F /* Products */,
 			);
@@ -404,7 +414,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				D2ABD86CF5706DC181360E13 /* Localizable.xcstrings in Resources */,
+				D9A07CE6D7B8DA69F7C42DDF /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -443,6 +453,8 @@
 			files = (
 				0D70F39621C03C95012B0472 /* countdown-widget-state.swift in Sources */,
 				F852A6A51D917E44D5779336 /* countdown-widget.swift in Sources */,
+				AFDC075A5CC4282ECB8E293D /* timing-control-buttons.swift in Sources */,
+				3107B5E6860A19ECD17A0B53 /* timing-control-intent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -458,6 +470,8 @@
 				7971579EB42D3E83D275DEC1 /* timer-editor-view.swift in Sources */,
 				0A07E37C8F6F6017DA174DB5 /* timer-preset.swift in Sources */,
 				901B0F6623F7AC8E407E3B73 /* timer-store.swift in Sources */,
+				BB3B060C272956AED1A47FF9 /* timing-control-buttons.swift in Sources */,
+				242A3439EA8F2CCFCAA2A07A /* timing-control-intent.swift in Sources */,
 				1351331F7E307A067AC66DA9 /* watch-home-view.swift in Sources */,
 				7B16214305FC23593B626C25 /* watch-theme.swift in Sources */,
 				5024F3B33870F45E9FA28ABC /* zerotap-app.swift in Sources */,
@@ -469,6 +483,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				4C296962C793A4A1359BC3F5 /* timing-activity-attributes.swift in Sources */,
+				DB0BDA5A065329896B550516 /* timing-control-buttons.swift in Sources */,
+				04343317D92E3D65F78C4455 /* timing-control-intent.swift in Sources */,
 				D301E897DC3323ACC9F8BF76 /* timing-live-widget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -487,6 +503,8 @@
 				835B98A0782FAC2D56E2B824 /* timer-preset.swift in Sources */,
 				BD301AA934A898CD4A945CD9 /* timer-store.swift in Sources */,
 				0B3272A9C08E7BD8C104D54E /* timing-activity-attributes.swift in Sources */,
+				3AFEE986D56C36567D4FAD4C /* timing-control-buttons.swift in Sources */,
+				767E0776D98CA5B6567F172E /* timing-control-intent.swift in Sources */,
 				4B99CBF2AF07A7F6CF01FDF1 /* zerotap-app.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -524,6 +542,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = app.zerotap.ios.watchkitapp;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) ZERO_TAP_APP";
 				TARGETED_DEVICE_FAMILY = 4;
 			};
 			name = Release;
@@ -581,7 +600,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -601,7 +620,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.4.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -645,6 +664,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.zerotap.ios;
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) ZERO_TAP_APP";
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
@@ -683,6 +703,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.zerotap.ios;
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) ZERO_TAP_APP";
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
@@ -718,6 +739,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = app.zerotap.ios.watchkitapp;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) ZERO_TAP_APP";
 				TARGETED_DEVICE_FAMILY = 4;
 			};
 			name = Debug;
@@ -758,7 +780,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -772,7 +794,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.4.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

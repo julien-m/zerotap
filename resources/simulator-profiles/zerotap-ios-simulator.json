@@ -1,6 +1,6 @@
 {
   "name": "zerotap-ios-simulator",
-  "description": "ZeroTap iPhone timer and stopwatch UI. Keep notifications, widgets, accessibility and watch connectivity available.",
-  "except": ["store", "widgets", "other", "connectivity"],
+  "description": "ZeroTap iPhone timing UI and Live Activity controls. Keep notifications, App Intents, widgets, accessibility and Watch connectivity available.",
+  "except": ["store", "widgets", "other", "connectivity", "siri"],
   "keep": []
 }

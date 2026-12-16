@@ -6,5 +6,8 @@ struct TimingActivityAttributes: ActivityAttributes {
     enum ContentState: Codable, Hashable {
         case stopwatch(start: Date)
         case countdown(name: String, interval: ClosedRange<Date>, stopwatchStart: Date?)
+        case controlledCountdown(id: UUID, name: String, interval: ClosedRange<Date>, stopwatchStart: Date?)
+        case pausedCountdown(id: UUID, name: String, seconds: Int)
+        case pausedStopwatch(seconds: Int)
     }
 }

@@ -105,6 +105,30 @@ final class TimerStore {
         }
     }
 
+    /// Applies a card command only to the same timer and phase that the card represented.
+    func perform(_ command: TimingControl, forTimer id: UUID) {
+        let now = ContinuousClock.now
+        guard board.activePresetID == id else { return }
+        switch (command, board.status(of: id, at: now)) {
+        case (.pause, .running), (.resume, .paused): toggle(id)
+        case (.reset, .running), (.reset, .paused): reset(id)
+        default: break
+        }
+    }
+
+    #if os(iOS)
+    func performStopwatch(_ command: TimingControl) {
+        switch (command, stopwatch.isRunning) {
+        case (.pause, true): toggleStopwatch()
+        case (.resume, false) where stopwatch.isPaused: toggleStopwatch()
+        case (.reset, _):
+            guard stopwatch.isRunning || stopwatch.isPaused else { return }
+            resetStopwatch()
+        default: break
+        }
+    }
+    #endif
+
     func save(_ preset: TimerPreset) throws {
         try board.upsert(preset)
         presetStore.save(board.presets)

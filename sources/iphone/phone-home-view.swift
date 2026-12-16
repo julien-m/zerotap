@@ -20,7 +20,6 @@ struct PhoneHomeView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var chronoIsAboveViewport = false
-    @State private var liveActivity = PhoneLiveActivity()
     @State private var editor: PhoneTimerEditorTarget?
 
     var body: some View {
@@ -74,7 +73,7 @@ struct PhoneHomeView: View {
         }
         .onChange(of: PhoneLiveTiming(board: store.board, stopwatch: store.stopwatch, isForeground: scenePhase == .active),
                   initial: true) { _, timing in
-            liveActivity.update(timing)
+            PhoneLiveActivity.shared.update(timing)
         }
         .sheet(item: $editor) { target in
             PhoneTimerEditor(store: store, target: target)

@@ -5,36 +5,63 @@ import os
 /// A snapshot of running clocks. Using monotonic instants keeps repeated view evaluations equal.
 struct PhoneLiveTiming: Equatable {
     struct Countdown: Equatable {
+        enum Phase: Equatable {
+            case running(until: ContinuousClock.Instant)
+            case paused(seconds: Int)
+        }
+
+        let id: UUID
         let name: String
-        let end: ContinuousClock.Instant
+        let phase: Phase
     }
 
     let countdown: Countdown?
     let stopwatchStart: ContinuousClock.Instant?
+    let pausedStopwatchSeconds: Int?
     let isForeground: Bool
 
     init(board: TimerBoard, stopwatch: Stopwatch, isForeground: Bool) {
-        if let id = board.activePresetID, let preset = board.preset(id),
-           case .running(let end) = board.status(of: id) {
-            countdown = Countdown(name: preset.name, end: end)
+        if let id = board.activePresetID, let preset = board.preset(id) {
+            switch board.status(of: id) {
+            case .running(let end):
+                countdown = Countdown(id: id, name: preset.name, phase: .running(until: end))
+            case .paused(let remaining):
+                countdown = Countdown(id: id, name: preset.name, phase: .paused(seconds: Int(ceil(Self.seconds(remaining)))))
+            case .ready, .finished:
+                countdown = nil
+            }
         } else {
             countdown = nil
         }
         stopwatchStart = stopwatch.runningOrigin
+        if stopwatch.isPaused {
+            pausedStopwatchSeconds = Int(stopwatch.elapsed().components.seconds)
+        } else {
+            pausedStopwatchSeconds = nil
+        }
         self.isForeground = isForeground
     }
 
     /// The system draws elapsed/remaining time from these dates while the app is suspended.
     func content(at now: ContinuousClock.Instant, wallTime: Date) -> ActivityContent<TimingActivityAttributes.ContentState>? {
         let stopwatchDate = stopwatchStart.map { wallTime.addingTimeInterval(Self.seconds(now.duration(to: $0))) }
-        if let countdown, countdown.end > now {
-            let end = wallTime.addingTimeInterval(Self.seconds(now.duration(to: countdown.end)))
-            return ActivityContent(
-                state: .countdown(name: countdown.name, interval: wallTime...end, stopwatchStart: stopwatchDate),
-                staleDate: end
-            )
+        if let countdown {
+            switch countdown.phase {
+            case .running(let deadline) where deadline > now:
+                let end = wallTime.addingTimeInterval(Self.seconds(now.duration(to: deadline)))
+                return ActivityContent(
+                    state: .controlledCountdown(id: countdown.id, name: countdown.name, interval: wallTime...end,
+                                                stopwatchStart: stopwatchDate),
+                    staleDate: end
+                )
+            case .paused(let seconds):
+                return ActivityContent(state: .pausedCountdown(id: countdown.id, name: countdown.name, seconds: seconds),
+                                       staleDate: nil)
+            case .running: break
+            }
         }
-        return stopwatchDate.map { ActivityContent(state: .stopwatch(start: $0), staleDate: nil) }
+        if let stopwatchDate { return ActivityContent(state: .stopwatch(start: stopwatchDate), staleDate: nil) }
+        return pausedStopwatchSeconds.map { ActivityContent(state: .pausedStopwatch(seconds: $0), staleDate: nil) }
     }
 
     private static func seconds(_ duration: Duration) -> TimeInterval {
@@ -46,14 +73,17 @@ struct PhoneLiveTiming: Equatable {
 /// Serializes ActivityKit requests so rapid user actions cannot leave duplicate activities.
 @MainActor
 final class PhoneLiveActivity {
+    static let shared = PhoneLiveActivity()
+
     private var queue: Task<Void, Never>?
     private var pendingTiming: PhoneLiveTiming?
     private let logger = Logger(subsystem: "app.zerotap", category: "live-activity")
 
-    func update(_ timing: PhoneLiveTiming) {
+    @discardableResult
+    func update(_ timing: PhoneLiveTiming) -> Task<Void, Never> {
         pendingTiming = timing
-        guard queue == nil else { return }
-        queue = Task { [weak self] in
+        if let queue { return queue }
+        let task = Task { [weak self] in
             guard let self else { return }
             while let next = self.pendingTiming {
                 self.pendingTiming = nil
@@ -61,6 +91,8 @@ final class PhoneLiveActivity {
             }
             self.queue = nil
         }
+        queue = task
+        return task
     }
 
     private func apply(_ timing: PhoneLiveTiming) async {

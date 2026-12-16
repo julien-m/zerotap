@@ -1,6 +1,36 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "timing.control.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Timing control" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Commande de décompte" } }
+      }
+    },
+    "timing.control.timer" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Timer" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteur" } }
+      }
+    },
+    "timing.control.reset" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reset" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réinitialiser" } }
+      }
+    },
+    "widget.countdown.description" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check, pause or reset your current timer." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Consultez, mettez en pause ou relancez votre minuteur." } }
+      }
+    },
+    "widget.countdown.idle" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No active timer" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun minuteur en cours" } }
+      }
+    },
     "phone.chrono" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Stopwatch" } },

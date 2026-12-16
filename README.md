@@ -9,6 +9,7 @@ A minimal stopwatch with reusable countdown timers for iPhone and Apple Watch. R
 - Each card has play/pause on the left and a prominent reset on the right. Reset starts a ready timer or a stopped stopwatch at zero. Resetting a running timer restarts it from the configured duration. Starting another timer resets and stops the previous one. At expiry the timer stops and returns to its configured duration.
 - The iPhone uses in-app feedback and highlights the card at pre-alert and expiry. The countdown and stopwatch recover on reopening ZeroTap.
 - Allow Live Activities to see ZeroTap on the Lock Screen and on iPhones with a Dynamic Island. The running countdown takes priority over the stopwatch. If iOS suspends ZeroTap as the countdown ends, the card can stay at `0:00` until the system refreshes it or you tap it to return to ZeroTap.
+- Pause, resume or reset the displayed timer or stopwatch from the Lock Screen card or expanded Dynamic Island. iOS may require device authentication to use the controls.
 
 ## Apple Watch: stopwatch and timers
 
@@ -17,7 +18,7 @@ The watch app is one scrolling screen, without tabs or a mode switch:
 - **Stopwatch on top:** large white monospaced digits with a secondary hundredths fraction, a compact play/pause button on the left and a lime reset button on the right, as on iPhone. Reset starts a stopped stopwatch at zero. While it runs and the large digits scroll out of view, a compact readout appears directly below the native system time; tap it to scroll back up.
 - **Reusable timers below:** tap the centered plus button, name the timer, pick its duration with the Digital Crown (up to 99:59) and optionally enable one haptic pre-alert before the end. Timers are saved locally on the watch (`UserDefaults`, key `zerotap.timer-presets.v1`).
 - **One countdown at a time, alongside the stopwatch.** The lime outline and digits show which timer is running. Playback is on the left of the card actions, with the primary reset on the right. Starting a different timer returns the previous timer to its configured duration and cancels its alerts. Resetting a running timer immediately restarts its countdown at full duration. Pause freezes the remaining time and resume continues from it. At the deadline the timer stops and shows its configured duration, ready to start again.
-- **Smart Stack:** open the widget stack from the watch face and add or pin ZeroTap to see the running countdown. Tap the card to open ZeroTap at the timer list. The system decides when to suggest the card automatically.
+- **Smart Stack:** open the widget stack from the watch face and add or pin ZeroTap to see the countdown and use pause, resume or reset. Tap the readout to open ZeroTap at the timer list. The system decides when to suggest the card automatically.
 - The watch interface uses French for existing labels and ships English and French translations for the new timer controls and alert states.
 
 ### Timing and Apple Watch alerts
@@ -60,13 +61,15 @@ The tests cover preset validation, switching the active timer, reset, pause and 
 
 To run on a dedicated simulator, build for `generic/platform=watchOS Simulator` and install the `.app` from the derived data with `xcrun simctl install <udid> <path>/ZeroTapWatch.app`, then `xcrun simctl launch <udid> app.zerotap.ios.watchkitapp`.
 
-For iPhone UI checks, use the [ZeroTap SimSlim profile](resources/simulator-profiles/zerotap-ios-simulator.json) on the dedicated simulator. It keeps notifications, widgets, accessibility services and Watch connectivity available. Use the same profile to apply and verify the overrides.
+For UI checks, use the [iPhone SimSlim profile](resources/simulator-profiles/zerotap-ios-simulator.json) or [Watch SimSlim profile](resources/simulator-profiles/zerotap-watch-simulator.json) on the dedicated simulator. These profiles preserve notifications, widgets, App Intents, accessibility services and Watch connectivity. Use the matching profile to apply and verify the overrides.
 
 ```sh
 simslim on <udid> --profile resources/simulator-profiles/zerotap-ios-simulator.json --preserve-boot-state
 simslim verify <udid> --profile resources/simulator-profiles/zerotap-ios-simulator.json
-simslim doctor <udid> --requires push,widgets,game-center
+simslim doctor <udid> --requires push,widgets,siri,game-center
 ```
+
+For interactive Watch widget testing, install an app and extension signed with the same local Apple Development identity and App Group. The App Group gives the widget access to the countdown, and watchOS uses the signing team to resolve the widget’s App Intents.
 
 Elapsed time comes from Swift's continuous monotonic clock, rather than counting display ticks. Timing spans screen sleep and switching apps while the process remains alive. Display refresh is limited by the screen and OS; hundredths are display precision and do not determine the screen refresh rate.
 

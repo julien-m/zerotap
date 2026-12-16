@@ -27,6 +27,7 @@ struct Stopwatch {
     }
 
     var isRunning: Bool { startedAt != nil }
+    var isPaused: Bool { !isRunning && accumulated > .zero }
 
     /// The monotonic origin including any time accumulated before a pause and resume.
     var runningOrigin: ContinuousClock.Instant? {

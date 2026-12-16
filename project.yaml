@@ -6,8 +6,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: '6.0'
-    MARKETING_VERSION: '0.3.0'
-    CURRENT_PROJECT_VERSION: '7'
+    MARKETING_VERSION: '0.4.0'
+    CURRENT_PROJECT_VERSION: '8'
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     GENERATE_INFOPLIST_FILE: YES
     CODE_SIGN_STYLE: Automatic
@@ -15,7 +15,7 @@ targets:
   ZeroTap:
     type: application
     platform: iOS
-    sources: [sources/app, sources/core, sources/iphone, sources/iphone-live-activity-shared, resources/assets.xcassets, resources/timer-localizations]
+    sources: [sources/app, sources/core, sources/iphone, sources/iphone-live-activity-shared, sources/timing-intents, resources/assets.xcassets, resources/timer-localizations]
     info:
       path: resources/ios-info.plist
       properties:
@@ -23,6 +23,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.zerotap.ios
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) ZERO_TAP_APP
         TARGETED_DEVICE_FAMILY: '1'
         INFOPLIST_KEY_CFBundleDisplayName: ZeroTap
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -35,7 +36,7 @@ targets:
   ZeroTapLiveActivity:
     type: app-extension
     platform: iOS
-    sources: [sources/iphone-live-activity, sources/iphone-live-activity-shared, resources/timer-localizations]
+    sources: [sources/iphone-live-activity, sources/iphone-live-activity-shared, sources/timing-intents, resources/timer-localizations]
     info:
       path: resources/ios-live-activity-info.plist
       properties:
@@ -55,7 +56,7 @@ targets:
       SystemCapabilities:
         com.apple.ApplicationGroups.iOS:
           enabled: 1
-    sources: [sources/app, sources/core, sources/watch, sources/widget-shared, resources/assets.xcassets, resources/timer-localizations]
+    sources: [sources/app, sources/core, sources/watch, sources/widget-shared, sources/timing-intents, resources/assets.xcassets, resources/timer-localizations]
     info:
       path: resources/watch-info.plist
       properties:
@@ -72,6 +73,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.zerotap.ios.watchkitapp
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) ZERO_TAP_APP
         INFOPLIST_KEY_CFBundleDisplayName: ZeroTap
         INFOPLIST_KEY_WKApplication: YES
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: app.zerotap.ios
@@ -82,7 +84,7 @@ targets:
       SystemCapabilities:
         com.apple.ApplicationGroups.iOS:
           enabled: 1
-    sources: [sources/widget, sources/widget-shared, resources/widget-localizations]
+    sources: [sources/widget, sources/widget-shared, sources/timing-intents, resources/timer-localizations]
     info:
       path: resources/widget-info.plist
       properties:
