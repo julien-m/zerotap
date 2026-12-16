@@ -78,7 +78,12 @@ final class TimerStore {
     }
 
     func resetStopwatch() {
-        stopwatch.reset()
+        let now = ContinuousClock.now
+        if !stopwatch.isRunning, stopwatch.elapsed(at: now) == .zero {
+            stopwatch.toggle(at: now)
+        } else {
+            stopwatch.reset(at: now)
+        }
         saveSession()
     }
 
@@ -91,7 +96,13 @@ final class TimerStore {
     }
 
     func reset(_ id: UUID) {
-        apply(board.reset(id, at: .now))
+        let now = ContinuousClock.now
+        switch board.status(of: id, at: now) {
+        case .ready, .finished:
+            toggle(id)
+        case .running, .paused:
+            apply(board.reset(id, at: now))
+        }
     }
 
     func save(_ preset: TimerPreset) throws {

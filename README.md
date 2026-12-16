@@ -6,7 +6,7 @@ A minimal stopwatch with reusable countdown timers for iPhone and Apple Watch. R
 
 - One scrolling screen keeps the stopwatch above the timers. A compact stopwatch appears beneath the status bar when its running time scrolls offscreen. Tap it to return to the top.
 - Tap the centered plus button to create a named timer, choose its duration and set an optional vibrating pre-alert. Tap a timer's readout to edit it after clearing its active run.
-- Each card has play/pause on the left and a prominent reset on the right. Resetting a running timer restarts it from the configured duration. Starting another timer resets and stops the previous one. At expiry the timer stops and returns to its configured duration.
+- Each card has play/pause on the left and a prominent reset on the right. Reset starts a ready timer or a stopped stopwatch at zero. Resetting a running timer restarts it from the configured duration. Starting another timer resets and stops the previous one. At expiry the timer stops and returns to its configured duration.
 - The iPhone uses in-app feedback and highlights the card at pre-alert and expiry. The countdown and stopwatch recover on reopening ZeroTap.
 - Allow Live Activities to see ZeroTap on the Lock Screen and on iPhones with a Dynamic Island. The running countdown takes priority over the stopwatch. If iOS suspends ZeroTap as the countdown ends, the card can stay at `0:00` until the system refreshes it or you tap it to return to ZeroTap.
 
@@ -14,7 +14,7 @@ A minimal stopwatch with reusable countdown timers for iPhone and Apple Watch. R
 
 The watch app is one scrolling screen, without tabs or a mode switch:
 
-- **Stopwatch on top:** large white monospaced digits with a secondary hundredths fraction, a compact play/pause button on the left and a lime reset button on the right, as on iPhone. Reset keeps the running or stopped state. While it runs and the large digits scroll out of view, a compact readout appears directly below the native system time; tap it to scroll back up.
+- **Stopwatch on top:** large white monospaced digits with a secondary hundredths fraction, a compact play/pause button on the left and a lime reset button on the right, as on iPhone. Reset starts a stopped stopwatch at zero. While it runs and the large digits scroll out of view, a compact readout appears directly below the native system time; tap it to scroll back up.
 - **Reusable timers below:** tap the centered plus button, name the timer, pick its duration with the Digital Crown (up to 99:59) and optionally enable one haptic pre-alert before the end. Timers are saved locally on the watch (`UserDefaults`, key `zerotap.timer-presets.v1`).
 - **One countdown at a time, alongside the stopwatch.** The lime outline and digits show which timer is running. Playback is on the left of the card actions, with the primary reset on the right. Starting a different timer returns the previous timer to its configured duration and cancels its alerts. Resetting a running timer immediately restarts its countdown at full duration. Pause freezes the remaining time and resume continues from it. At the deadline the timer stops and shows its configured duration, ready to start again.
 - **Smart Stack:** open the widget stack from the watch face and add or pin ZeroTap to see the running countdown. Tap the card to open ZeroTap at the timer list. The system decides when to suggest the card automatically.
