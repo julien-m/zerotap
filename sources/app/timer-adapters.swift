@@ -320,11 +320,11 @@ extension TimerStore {
 #elseif os(iOS)
 /// iPhone alerts run in the foreground without sending a notification to the paired watch.
 struct PhoneAlertFeedback: TimerAlertFeedback {
-    private static let repeatDelay: Duration = .milliseconds(700)
+    private static let pulseSpacing: Duration = .milliseconds(230)
 
     func play(_ kind: TimerAlertKind, timerName: String, repeatWhileCurrent: @escaping @MainActor () -> Bool) {
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.warning)
+        let generator = UIImpactFeedbackGenerator(style: .heavy)
+        generator.impactOccurred()
         switch kind {
         case .advance(let seconds):
             let time = TimerPreset.shortDuration(seconds: seconds)
@@ -333,9 +333,12 @@ struct PhoneAlertFeedback: TimerAlertFeedback {
             AccessibilityNotification.Announcement(String(localized: "timer.announce.finished \(timerName)")).post()
         }
         Task { @MainActor in
-            try await Task.sleep(for: Self.repeatDelay)
-            guard repeatWhileCurrent() else { return }
-            generator.notificationOccurred(.warning)
+            for _ in 0..<2 {
+                generator.prepare()
+                try await Task.sleep(for: Self.pulseSpacing)
+                guard repeatWhileCurrent() else { return }
+                generator.impactOccurred()
+            }
         }
     }
 }
