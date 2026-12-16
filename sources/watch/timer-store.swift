@@ -20,9 +20,6 @@ struct WatchTimingCheckpoint: Codable {
 /// Hands timer alerts to the system so they reach the wearer while ZeroTap is suspended.
 @MainActor
 protocol TimerAlertScheduling: AnyObject {
-    /// True when the system accepted this exact alert, so it owns its delivery; false when
-    /// notifications are not allowed, the alert was too close to schedule or adding it failed.
-    func isScheduled(presetID: UUID, run: Int, kind: TimerAlertKind) -> Bool
     /// Keeps system alerts for the recovered run and restores any missing future alerts.
     func reconcile(board: TimerBoard)
     func replace(presetID: UUID, name: String, alerts: [ScheduledAlert])
@@ -38,10 +35,8 @@ protocol TimerAlertFeedback {
 /// Owns the timer board on the main actor and turns its effects into platform calls.
 ///
 /// A single supervised task sleeps until the board's next monotonic deadline, so expiry
-/// never depends on display refreshes. Exactly one source delivers each alert: the
-/// system notification when the system accepted that alert (presented in-app when ZeroTap
-/// is active), otherwise the in-app feedback while ZeroTap is active. Alerts from a run
-/// that was paused, reset or restarted are dropped.
+/// never depends on display refreshes. ZeroTap presents feedback at that deadline while
+/// active. Scheduled notifications cover the background, and late duplicates are hidden.
 @MainActor
 @Observable
 final class TimerStore {
@@ -50,11 +45,13 @@ final class TimerStore {
 
     private(set) var board: TimerBoard
     private(set) var stopwatch: Stopwatch
+    private(set) var visibleAlert: (presetID: UUID, kind: TimerAlertKind)?
 
     @ObservationIgnored private let presetStore: any TimerPresetStoring
     @ObservationIgnored private let alertScheduler: any TimerAlertScheduling
     @ObservationIgnored private let feedback: any TimerAlertFeedback
     @ObservationIgnored private var dueTask: Task<Void, Never>?
+    @ObservationIgnored private var alertDismissalTask: Task<Void, Never>?
     @ObservationIgnored private var isForeground = false
     /// Alerts already played in-app, so a late system notification cannot replay one.
     @ObservationIgnored private var playedAlerts: Set<String> = []
@@ -118,27 +115,53 @@ final class TimerStore {
         if isActive {
             processDue()
             alertScheduler.reconcile(board: board)
+        } else {
+            dismissVisibleAlert()
         }
     }
 
     /// Called when the system presents one of our notifications while ZeroTap runs.
-    /// - Returns: true when ZeroTap played the alert itself, so the banner can be suppressed.
+    /// - Returns: true if the app owns the alert or the notification is obsolete.
     func presentSystemAlert(presetID: UUID, run: Int, kind: TimerAlertKind) -> Bool {
         processDue()
-        // An alert already on its way when its run was reset or restarted is obsolete: hide it.
         guard board.isCurrent(presetID: presetID, run: run, kind: kind) else { return true }
-        guard isForeground else { return false }
-        playOnce(presetID: presetID, run: run, kind: kind)
-        return true
+        return isForeground || playedAlerts.contains(alertKey(presetID: presetID, run: run, kind: kind))
     }
 
     private func playOnce(presetID: UUID, run: Int, kind: TimerAlertKind) {
-        let key = "\(presetID.uuidString).\(run).\(kind == .expiry ? "expiry" : "advance")"
+        let key = alertKey(presetID: presetID, run: run, kind: kind)
+        guard board.isCurrent(presetID: presetID, run: run, kind: kind) else { return }
         guard playedAlerts.insert(key).inserted else { return }
+        showAlert(presetID: presetID, kind: kind)
         feedback.play(kind, timerName: board.preset(presetID)?.name ?? "") { [weak self] in
             guard let self, self.isForeground else { return false }
             return self.board.isCurrent(presetID: presetID, run: run, kind: kind)
         }
+    }
+
+    private func alertKey(presetID: UUID, run: Int, kind: TimerAlertKind) -> String {
+        "\(presetID.uuidString).\(run).\(kind == .expiry ? "expiry" : "advance")"
+    }
+
+    private func showAlert(presetID: UUID, kind: TimerAlertKind) {
+        alertDismissalTask?.cancel()
+        visibleAlert = (presetID, kind)
+        // The design gives the completion confirmation longer than the in-run highlight.
+        let duration: Duration = kind == .expiry ? .seconds(3) : .milliseconds(1_500)
+        alertDismissalTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: duration)
+                self?.visibleAlert = nil
+            } catch {
+                // Replacing an alert cancels the previous dismissal.
+            }
+        }
+    }
+
+    private func dismissVisibleAlert() {
+        alertDismissalTask?.cancel()
+        alertDismissalTask = nil
+        visibleAlert = nil
     }
 
     private func processDue() {
@@ -150,13 +173,13 @@ final class TimerStore {
         for effect in effects {
             switch effect {
             case .scheduleAlerts(let presetID, let alerts):
+                if visibleAlert?.presetID == presetID { dismissVisibleAlert() }
                 alertScheduler.replace(presetID: presetID, name: board.preset(presetID)?.name ?? "", alerts: alerts)
             case .cancelAlerts(let presetID):
+                if visibleAlert?.presetID == presetID { dismissVisibleAlert() }
                 alertScheduler.cancel(presetID: presetID)
             case .alertDue(let presetID, let run, let kind, let lateness):
-                // When the system accepted this alert, its notification is the single source of feedback.
-                if !alertScheduler.isScheduled(presetID: presetID, run: run, kind: kind),
-                   isForeground, lateness <= Self.staleAlertTolerance {
+                if isForeground, lateness <= Self.staleAlertTolerance {
                     playOnce(presetID: presetID, run: run, kind: kind)
                 }
             }

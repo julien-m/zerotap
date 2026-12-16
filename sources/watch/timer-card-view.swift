@@ -10,87 +10,163 @@ struct TimerCard: View {
     let onEdit: () -> Void
 
     var body: some View {
-        let status = store.board.status(of: preset.id)
-        let running = isRunning(status)
-        TimelineView(.animation(
-            minimumInterval: isLuminanceReduced ? 1 : 0.25,
-            // A transient inactive scene (for example during an alert) isn't a timer pause.
-            paused: !running
-        )) { _ in
-            let now = ContinuousClock.now
-            let remaining = store.board.remaining(of: preset.id, at: now)
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                HStack(alignment: .center, spacing: Spacing.sm) {
-                    Button(action: onEdit) {
-                        VStack(alignment: .leading, spacing: Spacing.xxs) {
-                            Text(preset.name)
-                                .font(.footnote)
-                                .foregroundStyle(WatchTheme.secondaryText)
-                                .lineLimit(2)
-                            Text(TimerPreset.display(remaining))
-                                .font(.system(size: 32, weight: .semibold, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundStyle(running ? WatchTheme.accent : .white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.5)
-                                .layoutPriority(1)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isActive)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(preset.name)
-                    .accessibilityValue("\(TimerPreset.display(remaining)), \(statusText(status))")
-                    .accessibilityHint(isActive ? "Réinitialisez pour modifier" : "Modifier le minuteur")
-                    .accessibilityIdentifier("timer-card-\(preset.id.uuidString)")
+        let alert = store.visibleAlert.flatMap { $0.presetID == preset.id ? $0.kind : nil }
+        if case .running(let endsAt) = store.board.status(of: preset.id) {
+            let origin = ContinuousClock.now
+            let wallTime = Date.now
+            if isLuminanceReduced {
+                let deadline = wallTime.addingTimeInterval(seconds(origin.duration(to: endsAt)))
+                let schedule = ExplicitTimelineSchedule(alwaysOnDates(from: wallTime, to: deadline))
+                countdown(schedule, origin: origin, wallTime: wallTime, alert: alert)
+            } else {
+                countdown(.periodic(from: wallTime, by: 0.25), origin: origin, wallTime: wallTime, alert: alert)
+            }
+        } else {
+            card(at: .now, alert: alert, showsSeconds: true)
+        }
+    }
 
-                    HStack(spacing: Spacing.xs) {
-                        resetButton
-                        toggleButton(status)
-                    }
-                }
-                statusLine(status)
-                if isActive {
-                    ProgressView(value: progress(remaining))
-                        .tint(WatchTheme.accent)
-                        .accessibilityHidden(true)
+    private func countdown(
+        _ schedule: some TimelineSchedule,
+        origin: ContinuousClock.Instant,
+        wallTime: Date,
+        alert: TimerAlertKind?
+    ) -> some View {
+        TimelineView(schedule) { context in
+            // watchOS can ask for future frames while the screen is dimmed.
+            let instant = origin.advanced(by: .seconds(context.date.timeIntervalSince(wallTime)))
+            card(at: instant, alert: alert, showsSeconds: !isLuminanceReduced || context.cadence <= .seconds)
+        }
+    }
+
+    private func alwaysOnDates(from now: Date, to deadline: Date) -> [Date] {
+        guard now < deadline else { return [now] }
+        let lastMinute = 60
+        let remainingSeconds = Int(ceil(deadline.timeIntervalSince(now)))
+        // Request the short per-second burst recommended by Apple for countdowns.
+        let minutes = stride(from: lastMinute * 2, to: remainingSeconds, by: lastMinute)
+        let lastSeconds = 0 ..< min(lastMinute + 1, remainingSeconds)
+        return [now] + (Array(minutes) + Array(lastSeconds)).sorted(by: >).map {
+            deadline.addingTimeInterval(-Double($0))
+        }
+    }
+
+    private func card(at now: ContinuousClock.Instant, alert: TimerAlertKind?, showsSeconds: Bool) -> some View {
+        let status = store.board.status(of: preset.id, at: now)
+        let remaining = store.board.remaining(of: preset.id, at: now)
+        let running = isRunning(status)
+        let active = isActive(status)
+        let outline = RoundedRectangle(cornerRadius: WatchTheme.cardRadius)
+        return VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack(alignment: .center, spacing: Spacing.sm) {
+                readout(status, remaining: remaining, showsSeconds: showsSeconds)
+                HStack(spacing: Spacing.xs) {
+                    toggleButton(status)
+                    resetButton(status)
                 }
             }
-            .padding(Spacing.md)
-            .background(WatchTheme.surface, in: RoundedRectangle(cornerRadius: WatchTheme.cardRadius))
-            .overlay {
-                if running {
-                    RoundedRectangle(cornerRadius: WatchTheme.cardRadius)
-                        .strokeBorder(WatchTheme.accent, lineWidth: 2)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
+            statusLine(status, alert: alert)
+            if active {
+                Capsule()
+                    .fill(WatchTheme.control)
+                    .overlay(alignment: .leading) {
+                        Capsule()
+                            .fill(WatchTheme.accent)
+                            .scaleEffect(x: progress(remaining), anchor: .leading)
+                    }
+                    .frame(height: Spacing.xxs)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(Spacing.md)
+        .background {
+            outline.fill(WatchTheme.surface)
+            if case .advance? = alert { outline.fill(WatchTheme.advanceAlertFill) }
+        }
+        .overlay {
+            if running {
+                outline.strokeBorder(WatchTheme.accent, lineWidth: 2)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
     }
 
-    private var isActive: Bool { store.board.activePresetID == preset.id }
+    private func readout(_ status: TimerStatus, remaining: Duration, showsSeconds: Bool) -> some View {
+        let active = isActive(status)
+        let running = isRunning(status)
+        let time = TimerPreset.display(remaining)
+        let value: Text
+        if running && !showsSeconds {
+            let minutes = Int(ceil(seconds(remaining) / 60))
+            value = minutes <= 1 ? Text("timer.remaining.under-minute") : Text("timer.remaining.minutes \(minutes)")
+        } else {
+            value = Text(time)
+        }
+        return Group {
+            if active {
+                // A static readout keeps its contrast when editing is unavailable.
+                digits(value, isRunning: running)
+            } else {
+                Button(action: onEdit) {
+                    digits(value, isRunning: false)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Modifier le minuteur")
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(preset.name)
+        .accessibilityValue(value + Text(", \(statusText(status))"))
+        .accessibilityIdentifier("timer-card-\(preset.id.uuidString)")
+    }
+
+    private func digits(_ value: Text, isRunning: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text(preset.name)
+                .font(.footnote)
+                .foregroundStyle(WatchTheme.secondaryText)
+                .lineLimit(2)
+            value
+                .font(.system(size: 32, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(isRunning && !isLuminanceReduced ? WatchTheme.accent : .white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .layoutPriority(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private func isActive(_ status: TimerStatus) -> Bool {
+        switch status {
+        case .running, .paused: return true
+        case .ready, .finished: return false
+        }
+    }
 
     private func isRunning(_ status: TimerStatus) -> Bool {
         if case .running = status { return true }
         return false
     }
 
-    private var resetButton: some View {
-        Button {
+    private func resetButton(_ status: TimerStatus) -> some View {
+        let active = isActive(status)
+        let duration = TimerPreset.shortDuration(seconds: preset.durationSeconds)
+        return Button {
             store.reset(preset.id)
         } label: {
             Image(systemName: "arrow.counterclockwise")
-                .font(.footnote.weight(.semibold))
-                .frame(width: 30, height: 30)
-                .background(WatchTheme.control, in: Circle())
+                .font(.body.weight(.semibold))
+                .foregroundStyle(active ? .black : WatchTheme.accent)
                 .frame(width: WatchTheme.minimumTarget, height: WatchTheme.minimumTarget)
-                .contentShape(Rectangle())
+                .background(active ? WatchTheme.accent : WatchTheme.accentFill, in: Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Réinitialiser \(preset.name)")
+        .accessibilityLabel(
+            isRunning(status) ? Text("timer.restart \(preset.name) \(duration)") : Text("Réinitialiser \(preset.name)")
+        )
         .accessibilityHint("Rétablit la durée initiale. Un minuteur en cours continue de décompter.")
         .accessibilityIdentifier("timer-reset-\(preset.id.uuidString)")
     }
@@ -101,10 +177,12 @@ struct TimerCard: View {
             store.toggle(preset.id)
         } label: {
             Image(systemName: symbol)
-                .font(.body.weight(.bold))
-                .foregroundStyle(isRunning(status) ? .black : WatchTheme.accent)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: WatchTheme.compactControl, height: WatchTheme.compactControl)
+                .background(WatchTheme.control, in: Circle())
                 .frame(width: WatchTheme.minimumTarget, height: WatchTheme.minimumTarget)
-                .background(isRunning(status) ? WatchTheme.accent : WatchTheme.accentFill, in: Circle())
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title) \(preset.name)")
@@ -122,24 +200,39 @@ struct TimerCard: View {
     private func statusText(_ status: TimerStatus) -> String {
         let length = TimerPreset.shortDuration(seconds: preset.durationSeconds)
         switch status {
-        case .ready: return "Prêt · \(length)"
+        case .ready, .finished: return "Prêt · \(length)"
         case .running: return "En cours · \(length)"
         case .paused: return "En pause · \(length)"
-        case .finished: return "Terminé"
         }
     }
 
-    private func statusLine(_ status: TimerStatus) -> some View {
-        HStack(spacing: Spacing.xs) {
-            Text(statusText(status))
-                .foregroundStyle(status == .finished || isRunning(status) ? WatchTheme.accent : WatchTheme.secondaryText)
-                .lineLimit(2)
-            if let advance = preset.advanceAlertSeconds {
-                Label(TimerPreset.shortDuration(seconds: advance), systemImage: "applewatch.radiowaves.left.and.right")
-                    .foregroundStyle(WatchTheme.secondaryText)
-                    .labelStyle(.titleAndIcon)
-                    .lineLimit(1)
-                    .accessibilityLabel("Préalerte \(TimerPreset.shortDuration(seconds: advance)) avant la fin")
+    private func statusLine(_ status: TimerStatus, alert: TimerAlertKind?) -> some View {
+        Group {
+            switch alert {
+            case .advance(let seconds):
+                Label {
+                    Text("timer.alert.advance \(TimerPreset.shortDuration(seconds: seconds))")
+                } icon: {
+                    Image(systemName: "applewatch.radiowaves.left.and.right")
+                }
+                .foregroundStyle(WatchTheme.accent)
+                .fontWeight(.semibold)
+            case .expiry:
+                Text("timer.alert.finished")
+                    .foregroundStyle(WatchTheme.accent)
+            case nil:
+                HStack(spacing: Spacing.xs) {
+                    Text(statusText(status))
+                        .foregroundStyle(isRunning(status) ? WatchTheme.accent : WatchTheme.secondaryText)
+                        .lineLimit(2)
+                    if let advance = preset.advanceAlertSeconds {
+                        Label(TimerPreset.shortDuration(seconds: advance), systemImage: "applewatch.radiowaves.left.and.right")
+                            .foregroundStyle(WatchTheme.secondaryText)
+                            .labelStyle(.titleAndIcon)
+                            .lineLimit(1)
+                            .accessibilityLabel("Préalerte \(TimerPreset.shortDuration(seconds: advance)) avant la fin")
+                    }
+                }
             }
         }
         .font(.caption2)
@@ -149,7 +242,11 @@ struct TimerCard: View {
 
     private func progress(_ remaining: Duration) -> Double {
         let total = Double(preset.durationSeconds)
-        let left = Double(remaining.components.seconds) + Double(remaining.components.attoseconds) / 1e18
-        return min(max((total - left) / total, 0), 1)
+        return min(max((total - seconds(remaining)) / total, 0), 1)
+    }
+
+    private func seconds(_ duration: Duration) -> Double {
+        let components = duration.components
+        return Double(components.seconds) + Double(components.attoseconds) / 1e18
     }
 }

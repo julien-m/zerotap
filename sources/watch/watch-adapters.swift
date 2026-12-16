@@ -106,7 +106,7 @@ final class NotificationAlertScheduler: TimerAlertScheduling {
         [identifier(presetID: presetID, kind: .advance(seconds: 0)), identifier(presetID: presetID, kind: .expiry)]
     }
 
-    func isScheduled(presetID: UUID, run: Int, kind: TimerAlertKind) -> Bool {
+    private func isScheduled(presetID: UUID, run: Int, kind: TimerAlertKind) -> Bool {
         scheduledRuns[Self.identifier(presetID: presetID, kind: kind)] == run
     }
 
@@ -238,8 +238,8 @@ final class NotificationAlertScheduler: TimerAlertScheduling {
 
 /// Decides how a ZeroTap notification appears while the app runs.
 ///
-/// Active app: ZeroTap plays the alert itself and hides the banner. Inactive (wrist down,
-/// Always On): the system banner, sound and haptic play as usual.
+/// The foreground uses the timer deadline for feedback. The system presents pending
+/// alerts while the app is inactive, unless ZeroTap already presented the same alert.
 @MainActor
 final class TimerNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     weak var store: TimerStore?

@@ -67,6 +67,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     #expect(recovered.pendingAlerts().isEmpty)
     #expect(recovered.handleDue(at: reopened).isEmpty)
     #expect(recovered.activePresetID == nil)
+    #expect(recovered.remaining(of: timer.id, at: reopened) == timer.duration)
     #expect(recovered.isCurrent(presetID: timer.id, run: 1, kind: .expiry))
 }
 
@@ -157,13 +158,16 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     _ = try timers.start(plank.id, at: start)
     let deadline = start.advanced(by: .seconds(90))
     #expect(timers.nextDueInstant == deadline)
-    #expect(timers.handleDue(at: deadline.advanced(by: .milliseconds(-1))) == [])
+    let beforeDeadline = deadline.advanced(by: .milliseconds(-1))
+    #expect(timers.status(of: plank.id, at: beforeDeadline) == .running(endsAt: deadline))
+    #expect(TimerPreset.display(timers.remaining(of: plank.id, at: beforeDeadline)) == "00:01")
+    #expect(timers.handleDue(at: beforeDeadline) == [])
     #expect(timers.handleDue(at: deadline) == [.alertDue(presetID: plank.id, run: 1, kind: .expiry, lateness: .zero)])
     #expect(timers.status(of: plank.id) == .finished)
-    #expect(timers.remaining(of: plank.id, at: deadline) == .zero)
+    #expect(timers.remaining(of: plank.id, at: deadline) == plank.duration)
     #expect(timers.handleDue(at: deadline.advanced(by: .seconds(1))) == [])
     #expect(timers.nextDueInstant == nil)
-    #expect(timers.remaining(of: plank.id, at: deadline) == .zero)
+    #expect(timers.remaining(of: plank.id, at: deadline) == plank.duration)
 }
 
 @Test func testAdvanceAlertSchedulesAndFiresOnceBeforeExpiry() throws {
@@ -263,7 +267,8 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     var timers = board(plank, rest)
     _ = try timers.start(plank.id, at: start)
     let deadline = start.advanced(by: .seconds(30))
-    #expect(timers.remaining(of: plank.id, at: deadline) == .zero)
+    #expect(timers.status(of: plank.id, at: deadline) == .finished)
+    #expect(timers.remaining(of: plank.id, at: deadline) == plank.duration)
     // No handleDue ran: the start itself finishes the previous timer and reports its expiry once.
     let effects = try timers.toggle(rest.id, at: deadline)
     #expect(effects == [

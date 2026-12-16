@@ -142,10 +142,13 @@ struct TimerBoard: Sendable {
         presets.first { $0.id == id }
     }
 
-    func status(of id: UUID) -> TimerStatus {
+    /// With a display instant, reflect expiry even if the wake-up task has yet to run.
+    func status(of id: UUID, at now: ContinuousClock.Instant? = nil) -> TimerStatus {
         if let active, active.presetID == id {
             switch active.phase {
-            case .running(let endsAt): return .running(endsAt: endsAt)
+            case .running(let endsAt):
+                if let now, now >= endsAt { return .finished }
+                return .running(endsAt: endsAt)
             case .paused(let remaining): return .paused(remaining: remaining)
             }
         }
@@ -153,11 +156,10 @@ struct TimerBoard: Sendable {
     }
 
     func remaining(of id: UUID, at now: ContinuousClock.Instant) -> Duration {
-        switch status(of: id) {
-        case .ready: return preset(id)?.duration ?? .zero
-        case .running(let endsAt): return max(now.duration(to: endsAt), .zero)
+        switch status(of: id, at: now) {
+        case .ready, .finished: return preset(id)?.duration ?? .zero
+        case .running(let endsAt): return now.duration(to: endsAt)
         case .paused(let remaining): return remaining
-        case .finished: return .zero
         }
     }
 

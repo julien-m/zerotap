@@ -80,6 +80,15 @@ struct WatchHomeView: View {
             }
         }
         .tint(WatchTheme.accent)
+        .overlay {
+            if case .advance? = store.visibleAlert?.kind {
+                RoundedRectangle(cornerRadius: WatchTheme.screenCornerRadius)
+                    .strokeBorder(WatchTheme.accent, lineWidth: 1.5)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
         .onOpenURL { url in
             guard url == CountdownWidgetState.url else { return }
             editorTarget = nil
@@ -239,13 +248,16 @@ private struct TimersSection: View {
             }
 
             Button(action: onAdd) {
-                Label("Ajouter un minuteur", systemImage: "plus")
+                Image(systemName: "plus")
                     .font(.body.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: WatchTheme.minimumTarget)
-                    .background(WatchTheme.surface, in: Capsule())
+                    .foregroundStyle(WatchTheme.accent)
+                    .frame(width: WatchTheme.minimumTarget, height: WatchTheme.minimumTarget)
+                    .background(WatchTheme.surface, in: Circle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text("timer.add"))
             .accessibilityIdentifier("timers-add-btn")
+            .frame(maxWidth: .infinity)
         }
     }
 }
