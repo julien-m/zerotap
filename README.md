@@ -8,6 +8,7 @@ A minimal stopwatch with reusable countdown timers for iPhone and Apple Watch. R
 - Tap the centered plus button to create a named timer, choose its duration and set an optional vibrating pre-alert. Tap a timer's readout to edit it after clearing its active run.
 - Each card has play/pause on the left and a prominent reset on the right. Resetting a running timer restarts it from the configured duration. Starting another timer resets and stops the previous one. At expiry the timer stops and returns to its configured duration.
 - The iPhone uses in-app feedback and highlights the card at pre-alert and expiry. The countdown and stopwatch recover on reopening ZeroTap.
+- Allow Live Activities to see ZeroTap on the Lock Screen and on iPhones with a Dynamic Island. The running countdown takes priority over the stopwatch. If iOS suspends ZeroTap as the countdown ends, the card can stay at `0:00` until the system refreshes it or you tap it to return to ZeroTap.
 
 ## Apple Watch: stopwatch and timers
 
@@ -34,7 +35,7 @@ Open `ZeroTap.xcodeproj`, choose **ZeroTap** for iPhone or **ZeroTapWatch** for 
 
 In Xcode: open `ZeroTap.xcodeproj` (in this repository), select the **ZeroTapWatch** scheme and an Apple Watch simulator or a paired watch, then Run. Watch-only views live in [sources/watch](sources/watch); the shared engine in [sources/core](sources/core).
 
-**Signing and physical install:** choose a development team for all three targets in Signing & Capabilities (or pass `DEVELOPMENT_TEAM`). The watch app and widget extension require the same App Group (`group.app.zerotap.ios`) and matching signed entitlements. Keep the companion, watch and widget bundle identifiers consistent if you change them. Enable Developer Mode and keep both devices unlocked and connected during setup. The watch app embeds the widget and is itself embedded in the iOS app.
+**Signing and physical install:** choose a development team for all app and extension targets in Signing & Capabilities (or pass `DEVELOPMENT_TEAM`). The watch app and watch widget extension require the same App Group (`group.app.zerotap.ios`) and matching signed entitlements. Keep the companion, watch and extension bundle identifiers consistent if you change them. Enable Developer Mode and keep both devices unlocked and connected during setup. The iOS app embeds its Live Activity extension and the watch app, which embeds its own widget extension.
 
 The checked-in project is generated from [project.yaml](project.yaml). After editing the project configuration:
 

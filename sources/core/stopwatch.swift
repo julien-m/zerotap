@@ -28,6 +28,11 @@ struct Stopwatch {
 
     var isRunning: Bool { startedAt != nil }
 
+    /// The monotonic origin including any time accumulated before a pause and resume.
+    var runningOrigin: ContinuousClock.Instant? {
+        startedAt?.advanced(by: .zero - accumulated)
+    }
+
     func elapsed(at instant: ContinuousClock.Instant = .now) -> Duration {
         accumulated + (startedAt.map { $0.duration(to: instant) } ?? .zero)
     }
