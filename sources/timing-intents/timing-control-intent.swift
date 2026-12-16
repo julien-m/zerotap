@@ -34,9 +34,7 @@ struct TimingControlIntent: AppIntent {
         if let timerID = UUID(uuidString: target) {
             store.perform(control, forTimer: timerID)
         } else if target == Self.stopwatch {
-            #if os(iOS)
             store.performStopwatch(control)
-            #endif
         }
         #if os(iOS)
         let timing = PhoneLiveTiming(board: store.board, stopwatch: store.stopwatch, isForeground: false)

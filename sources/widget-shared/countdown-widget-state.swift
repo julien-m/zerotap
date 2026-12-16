@@ -1,16 +1,22 @@
 import Foundation
 
-/// A read-only countdown snapshot for the watch app's WidgetKit extension.
+/// A read-only timing snapshot for the watch app's WidgetKit extension.
 struct CountdownWidgetState: Codable {
+    enum StopwatchReadout: Codable, Equatable {
+        case running(since: Date)
+        case paused(seconds: Int)
+    }
+
     static let group = "group.app.zerotap.ios"
     static let kind = "ZeroTapCountdown"
     static let url = URL(string: "zerotap-watch://timers")
     private static let key = "zerotap.widget-countdown.v1"
 
     let timerID: UUID?
-    let name: String
+    let name: String?
     let deadline: Date?
     let pausedSeconds: Int?
+    let stopwatch: StopwatchReadout?
 
     static func load(from defaults: UserDefaults? = UserDefaults(suiteName: group)) -> Self? {
         guard let data = defaults?.data(forKey: key) else { return nil }
@@ -23,7 +29,8 @@ struct CountdownWidgetState: Codable {
         if let state {
             // Converting the monotonic deadline to wall time on each save introduces tiny rounding differences.
             if let previous, state.timerID == previous.timerID, state.name == previous.name,
-               state.pausedSeconds == previous.pausedSeconds {
+               state.pausedSeconds == previous.pausedSeconds,
+               state.matchesStopwatch(previous.stopwatch) {
                 if state.deadline == previous.deadline { return false }
                 if let deadline = state.deadline, let previousDeadline = previous.deadline,
                    abs(deadline.timeIntervalSince(previousDeadline)) < 0.1 {
@@ -36,5 +43,12 @@ struct CountdownWidgetState: Codable {
             defaults.removeObject(forKey: key)
         }
         return true
+    }
+
+    private func matchesStopwatch(_ previous: StopwatchReadout?) -> Bool {
+        if case .running(let start) = stopwatch, case .running(let previousStart) = previous {
+            return abs(start.timeIntervalSince(previousStart)) < 0.1
+        }
+        return stopwatch == previous
     }
 }

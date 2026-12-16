@@ -21,14 +21,14 @@
     },
     "widget.countdown.description" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check, pause or reset your current timer." } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Consultez, mettez en pause ou relancez votre minuteur." } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check, pause or reset your timer or stopwatch." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Consultez, mettez en pause ou relancez votre minuteur ou chrono." } }
       }
     },
     "widget.countdown.idle" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "No active timer" } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun minuteur en cours" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No active timer or stopwatch" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucune activité en cours" } }
       }
     },
     "phone.chrono" : {

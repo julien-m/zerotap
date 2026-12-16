@@ -67,15 +67,30 @@ struct UserDefaultsPresetStore: TimerPresetStoring {
     #if os(watchOS)
     private func updateWidget(with checkpoint: TimingCheckpoint, preset: TimerPreset?) {
         guard let widgetDefaults else { return }
-        let state = preset.flatMap { preset -> CountdownWidgetState? in
+        let elapsed = checkpoint.stopwatch.elapsed.components
+        let stopwatch: CountdownWidgetState.StopwatchReadout?
+        if let runningAsOf = checkpoint.stopwatch.runningAsOf {
+            let seconds = TimeInterval(elapsed.seconds) + TimeInterval(elapsed.attoseconds) / 1e18
+            stopwatch = .running(since: runningAsOf.addingTimeInterval(-seconds))
+        } else if checkpoint.stopwatch.elapsed > .zero {
+            stopwatch = .paused(seconds: Int(elapsed.seconds))
+        } else {
+            stopwatch = nil
+        }
+        let countdown = preset.flatMap { preset -> CountdownWidgetState? in
             switch checkpoint.timers.active?.phase {
             case .running(let deadline) where deadline > Date.now:
-                CountdownWidgetState(timerID: preset.id, name: preset.name, deadline: deadline, pausedSeconds: nil)
+                CountdownWidgetState(timerID: preset.id, name: preset.name, deadline: deadline,
+                                     pausedSeconds: nil, stopwatch: stopwatch)
             case .paused(let remaining):
                 CountdownWidgetState(timerID: preset.id, name: preset.name, deadline: nil,
-                                     pausedSeconds: Int(remaining.components.seconds) + (remaining.components.attoseconds > 0 ? 1 : 0))
+                                     pausedSeconds: Int(remaining.components.seconds) + (remaining.components.attoseconds > 0 ? 1 : 0),
+                                     stopwatch: stopwatch)
             default: nil
             }
+        }
+        let state = countdown ?? stopwatch.map { readout in
+            CountdownWidgetState(timerID: nil, name: nil, deadline: nil, pausedSeconds: nil, stopwatch: readout)
         }
         do {
             if try CountdownWidgetState.update(state, in: widgetDefaults) {

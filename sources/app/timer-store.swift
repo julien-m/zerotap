@@ -116,7 +116,6 @@ final class TimerStore {
         }
     }
 
-    #if os(iOS)
     func performStopwatch(_ command: TimingControl) {
         switch (command, stopwatch.isRunning) {
         case (.pause, true): toggleStopwatch()
@@ -127,7 +126,6 @@ final class TimerStore {
         default: break
         }
     }
-    #endif
 
     func save(_ preset: TimerPreset) throws {
         try board.upsert(preset)

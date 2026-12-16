@@ -17,26 +17,31 @@ struct CountdownWidget: Widget {
 }
 
 private struct CountdownEntry: TimelineEntry {
+    enum Clock {
+        case countdown(name: String, state: CountdownWidgetState)
+        case stopwatch(CountdownWidgetState.StopwatchReadout)
+    }
+
     let date: Date
-    let timer: CountdownWidgetState?
+    let clock: Clock?
 }
 
 private struct CountdownTimelineProvider: TimelineProvider {
     func placeholder(in context: Context) -> CountdownEntry {
-        CountdownEntry(date: .now, timer: nil)
+        CountdownEntry(date: .now, clock: nil)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (CountdownEntry) -> Void) {
         let now = Date.now
-        completion(CountdownEntry(date: now, timer: activeTimer(at: now)))
+        completion(entry(at: now, state: CountdownWidgetState.load()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<CountdownEntry>) -> Void) {
         let now = Date.now
-        let timer = activeTimer(at: now)
-        var entries = [CountdownEntry(date: now, timer: timer)]
-        if let deadline = timer?.deadline {
-            entries.append(CountdownEntry(date: deadline, timer: nil))
+        let state = CountdownWidgetState.load()
+        var entries = [entry(at: now, state: state)]
+        if let deadline = state?.deadline, deadline > now {
+            entries.append(entry(at: deadline, state: state))
         }
         completion(Timeline(entries: entries, policy: .never))
     }
@@ -44,20 +49,28 @@ private struct CountdownTimelineProvider: TimelineProvider {
     @available(watchOS 11, *)
     func relevance() async -> WidgetRelevance<Void> {
         let now = Date.now
-        guard let deadline = activeTimer(at: now)?.deadline else { return WidgetRelevance([]) }
+        let state = CountdownWidgetState.load()
         let context: RelevantContext
-        if #available(watchOS 26, *) {
-            context = .date(range: now...deadline, kind: .scheduled)
+        if let deadline = state?.deadline, deadline > now {
+            if #available(watchOS 26, *) {
+                context = .date(range: now...deadline, kind: .scheduled)
+            } else {
+                context = .date(from: now, to: deadline)
+            }
+        } else if case .running = state?.stopwatch {
+            context = .date(now)
         } else {
-            context = .date(from: now, to: deadline)
+            return WidgetRelevance([])
         }
         return WidgetRelevance([WidgetRelevanceAttribute(context: context)])
     }
 
-    private func activeTimer(at date: Date) -> CountdownWidgetState? {
-        guard let timer = CountdownWidgetState.load() else { return nil }
-        if let deadline = timer.deadline, deadline <= date { return nil }
-        return timer
+    private func entry(at date: Date, state: CountdownWidgetState?) -> CountdownEntry {
+        if let state, let name = state.name,
+           state.deadline.map({ $0 > date }) ?? (state.pausedSeconds != nil) {
+            return CountdownEntry(date: date, clock: .countdown(name: name, state: state))
+        }
+        return CountdownEntry(date: date, clock: state?.stopwatch.map(CountdownEntry.Clock.stopwatch))
     }
 }
 
@@ -66,23 +79,29 @@ private struct CountdownWidgetView: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            if let timer = entry.timer {
-                VStack(alignment: .leading, spacing: 2) {
-                    Label(timer.name, systemImage: "timer")
-                        .font(.caption.weight(.semibold))
-                        .lineLimit(1)
-                    digits(timer)
-                        .font(.title2.weight(.semibold))
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .widgetAccentable()
+            switch entry.clock {
+            case .countdown(let name, let timer):
+                readout(Text(name), symbol: "timer") {
+                    if let deadline = timer.deadline {
+                        Text(timerInterval: entry.date...deadline, countsDown: true)
+                    } else if let seconds = timer.pausedSeconds {
+                        pausedDigits(seconds)
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 if let id = timer.timerID {
                     TimingControlButtons(timerID: id, isPaused: timer.pausedSeconds != nil)
                 }
-            } else {
+            case .stopwatch(.running(let start)):
+                readout(Text("phone.chrono"), symbol: "stopwatch") {
+                    Text(start, style: .timer)
+                }
+                TimingControlButtons(timerID: nil, isPaused: false)
+            case .stopwatch(.paused(let seconds)):
+                readout(Text("phone.chrono"), symbol: "stopwatch") {
+                    pausedDigits(seconds)
+                }
+                TimingControlButtons(timerID: nil, isPaused: true)
+            case nil:
                 VStack(alignment: .leading, spacing: 2) {
                     Label("ZeroTap", systemImage: "timer")
                         .font(.caption.weight(.semibold))
@@ -96,12 +115,23 @@ private struct CountdownWidgetView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder
-    private func digits(_ timer: CountdownWidgetState) -> some View {
-        if let deadline = timer.deadline {
-            Text(timerInterval: entry.date...deadline, countsDown: true)
-        } else if let seconds = timer.pausedSeconds {
-            Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+    private func readout<Digits: View>(_ title: Text, symbol: String, @ViewBuilder digits: () -> Digits) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Label { title } icon: { Image(systemName: symbol) }
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+            digits()
+                .font(.title2.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .widgetAccentable()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func pausedDigits(_ seconds: Int) -> Text {
+        let pattern: Duration.TimeFormatStyle.Pattern = seconds >= 3_600 ? .hourMinuteSecond : .minuteSecond
+        return Text(Duration.seconds(seconds).formatted(.time(pattern: pattern)))
     }
 }
