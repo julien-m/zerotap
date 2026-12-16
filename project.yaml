@@ -15,7 +15,7 @@ targets:
   ZeroTap:
     type: application
     platform: iOS
-    sources: [sources/app, sources/core, resources/assets.xcassets]
+    sources: [sources/app, sources/core, sources/iphone, resources/assets.xcassets, resources/timer-localizations]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.zerotap.ios
@@ -33,7 +33,7 @@ targets:
       SystemCapabilities:
         com.apple.ApplicationGroups.iOS:
           enabled: 1
-    sources: [sources/app, sources/core, sources/watch, sources/widget-shared, resources/assets.xcassets, resources/watch-localizations]
+    sources: [sources/app, sources/core, sources/watch, sources/widget-shared, resources/assets.xcassets, resources/timer-localizations]
     info:
       path: resources/watch-info.plist
       properties:

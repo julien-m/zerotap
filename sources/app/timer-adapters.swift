@@ -1,9 +1,13 @@
 import Foundation
 import os
 import SwiftUI
+#if os(watchOS)
 import UserNotifications
 import WatchKit
 import WidgetKit
+#elseif os(iOS)
+import UIKit
+#endif
 
 /// Stores timer configurations and the current timing session in local defaults.
 struct UserDefaultsPresetStore: TimerPresetStoring {
@@ -11,7 +15,9 @@ struct UserDefaultsPresetStore: TimerPresetStoring {
     private static let sessionKey = "zerotap.timing-session.v1"
 
     private let defaults: UserDefaults
+    #if os(watchOS)
     private let widgetDefaults = UserDefaults(suiteName: CountdownWidgetState.group)
+    #endif
     private let logger = Logger(subsystem: "app.zerotap", category: "timer-presets")
 
     init(defaults: UserDefaults = .standard) {
@@ -37,26 +43,29 @@ struct UserDefaultsPresetStore: TimerPresetStoring {
         }
     }
 
-    func loadSession() -> WatchTimingCheckpoint? {
+    func loadSession() -> TimingCheckpoint? {
         guard let data = defaults.data(forKey: Self.sessionKey) else { return nil }
         do {
-            return try JSONDecoder().decode(WatchTimingCheckpoint.self, from: data)
+            return try JSONDecoder().decode(TimingCheckpoint.self, from: data)
         } catch {
             logger.error("event=timing_session_decode_failed")
             return nil
         }
     }
 
-    func saveSession(_ checkpoint: WatchTimingCheckpoint, runningPreset: TimerPreset?) {
+    func saveSession(_ checkpoint: TimingCheckpoint, runningPreset: TimerPreset?) {
         do {
             defaults.set(try JSONEncoder().encode(checkpoint), forKey: Self.sessionKey)
         } catch {
             logger.error("event=timing_session_encode_failed")
         }
+        #if os(watchOS)
         updateWidget(with: checkpoint, preset: runningPreset)
+        #endif
     }
 
-    private func updateWidget(with checkpoint: WatchTimingCheckpoint, preset: TimerPreset?) {
+    #if os(watchOS)
+    private func updateWidget(with checkpoint: TimingCheckpoint, preset: TimerPreset?) {
         guard let widgetDefaults else { return }
         let state: CountdownWidgetState?
         if let preset, case .running(let deadline) = checkpoint.timers.active?.phase, deadline > Date.now {
@@ -76,8 +85,10 @@ struct UserDefaultsPresetStore: TimerPresetStoring {
             logger.error("event=widget_countdown_encode_failed")
         }
     }
+    #endif
 }
 
+#if os(watchOS)
 /// Schedules timer alerts as local notifications with time-interval triggers.
 ///
 /// Operations run strictly in call order, so a pause or reset issued while the permission
@@ -306,3 +317,30 @@ extension TimerStore {
     /// The notification center keeps only a weak reference to its delegate.
     @MainActor private static var liveDelegate: TimerNotificationDelegate?
 }
+#elseif os(iOS)
+/// iPhone alerts run in the foreground without sending a notification to the paired watch.
+struct PhoneAlertFeedback: TimerAlertFeedback {
+    private static let repeatDelay: Duration = .milliseconds(700)
+
+    func play(_ kind: TimerAlertKind, timerName: String, repeatWhileCurrent: @escaping @MainActor () -> Bool) {
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.warning)
+        switch kind {
+        case .advance(let seconds):
+            let time = TimerPreset.shortDuration(seconds: seconds)
+            AccessibilityNotification.Announcement(String(localized: "timer.announce.advance \(timerName) \(time)")).post()
+        case .expiry:
+            AccessibilityNotification.Announcement(String(localized: "timer.announce.finished \(timerName)")).post()
+        }
+        Task { @MainActor in
+            try await Task.sleep(for: Self.repeatDelay)
+            guard repeatWhileCurrent() else { return }
+            generator.notificationOccurred(.warning)
+        }
+    }
+}
+
+extension TimerStore {
+    static let live = TimerStore(presetStore: UserDefaultsPresetStore(), feedback: PhoneAlertFeedback())
+}
+#endif

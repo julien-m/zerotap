@@ -1,16 +1,13 @@
 # ZeroTap
 
-A minimal stopwatch for iPhone and Apple Watch, with reusable countdown timers on Apple Watch. Stop when you need to. Reset instantly when you want to start a fresh interval.
+A minimal stopwatch with reusable countdown timers for iPhone and Apple Watch. Reset instantly when you want to start a fresh interval.
 
-## iPhone: one screen, two buttons
+## iPhone: stopwatch and timers
 
-- Black background, large white monospaced digits, and dark circular controls.
-- **Left — Start / Stop:** start, freeze the elapsed time, then resume from it.
-- **Right — Reset:** immediately return to zero with one tap. While running, timing continues from zero. While stopped, the stopwatch stays stopped.
-- Minutes, seconds, and three-digit milliseconds; hours appear automatically after one hour.
-- No laps, analog dials, tabs, settings, accounts, ads, or network services.
-
-The digital stopwatches in [Apple Clock for iPhone](https://support.apple.com/guide/iphone/iph96b1e460/ios) and [Apple Watch Stopwatch](https://support.apple.com/guide/watch/apd0d5883fca/watchos) are the visual references. ZeroTap uses its own SwiftUI layout, keeps Stop on the left and Reset on the right, and adds reset during timing. It is not a pixel-for-pixel copy or an Apple product.
+- One scrolling screen keeps the stopwatch above the timers. A compact stopwatch appears beneath the status bar when its running time scrolls offscreen. Tap it to return to the top.
+- Tap the centered plus button to create a named timer, choose its duration and set an optional vibrating pre-alert. Tap a timer's readout to edit it after clearing its active run.
+- Each card has play/pause on the left and a prominent reset on the right. Resetting a running timer restarts it from the configured duration. Starting another timer resets and stops the previous one. At expiry the timer stops and returns to its configured duration.
+- The iPhone uses in-app feedback and highlights the card at pre-alert and expiry. The countdown and stopwatch recover on reopening ZeroTap.
 
 ## Apple Watch: stopwatch and timers
 
@@ -22,7 +19,7 @@ The watch app is one scrolling screen, without tabs or a mode switch:
 - **Smart Stack:** open the widget stack from the watch face and add or pin ZeroTap to see the running countdown. Tap the card to open ZeroTap at the timer list. The system decides when to suggest the card automatically.
 - The watch interface uses French for existing labels and ships English and French translations for the new timer controls and alert states.
 
-### Alerts: what runs where
+### Timing and Apple Watch alerts
 
 - Timing comes from the monotonic clock in the shared engine ([timer board](sources/core/timer-board.swift)), not from display refreshes. One supervised task wakes at the next deadline.
 - Pre-alert and end alerts are scheduled as local notifications (`UNTimeIntervalNotificationTrigger`) when a timer starts, resumes, or restarts after a reset, so watchOS delivers them while ZeroTap is in the background or suspended. The permission prompt appears at the first timer start. Pause and delete cancel the alerts. Reset replaces alerts for a running timer and clears them for a paused or finished timer. Resume schedules only alerts that are still ahead. To edit a running timer, pause it and then reset it. Each alert carries its run number, so one already on its way after a reset or restart is dropped.
@@ -62,10 +59,18 @@ The tests cover preset validation, switching the active timer, reset, pause and 
 
 To run on a dedicated simulator, build for `generic/platform=watchOS Simulator` and install the `.app` from the derived data with `xcrun simctl install <udid> <path>/ZeroTapWatch.app`, then `xcrun simctl launch <udid> app.zerotap.ios.watchkitapp`.
 
-Elapsed time comes from Swift's continuous monotonic clock, rather than counting display ticks. Timing spans screen sleep and switching apps while the process remains alive. Display refresh is limited by the screen and OS; three decimal places do not imply a 1 kHz display.
+For iPhone UI checks, use the [ZeroTap SimSlim profile](resources/simulator-profiles/zerotap-ios-simulator.json) on the dedicated simulator. It keeps notifications, widgets, accessibility services and Watch connectivity available. Use the same profile to apply and verify the overrides.
+
+```sh
+simslim on <udid> --profile resources/simulator-profiles/zerotap-ios-simulator.json --preserve-boot-state
+simslim verify <udid> --profile resources/simulator-profiles/zerotap-ios-simulator.json
+simslim doctor <udid> --requires push,widgets,game-center
+```
+
+Elapsed time comes from Swift's continuous monotonic clock, rather than counting display ticks. Timing spans screen sleep and switching apps while the process remains alive. Display refresh is limited by the screen and OS; hundredths are display precision and do not determine the screen refresh rate.
 
 ## Current scope
 
-Each device runs its own stopwatch. The Apple Watch also supports reusable countdowns, and sessions do not synchronize between devices. On the watch, the current stopwatch and countdown recover when the app is reopened. Allow ZeroTap notifications to receive timer alerts while using the watch face or another app. The iPhone and Apple Watch targets share the [app icon catalog](resources/assets.xcassets). Device validation, distribution signing, and App Store submission are still pending.
+The stopwatch, timer presets and active countdown are local to each device. The two apps share timing rules and restore their own recent session on reopening. Allow ZeroTap notifications to receive timer alerts while using the watch face or another app. The iPhone and Apple Watch targets share the [app icon catalog](resources/assets.xcassets). Device validation, distribution signing, and App Store submission are still pending.
 
-Read [the stopwatch engine](sources/core/stopwatch.swift), [the timer engine](sources/core/timer-board.swift), [the iPhone screen](sources/app/zerotap-app.swift), [the watch screen](sources/watch/watch-home-view.swift), and the behavior tests in [tests](tests).
+Read [the stopwatch engine](sources/core/stopwatch.swift), [the timer engine](sources/core/timer-board.swift), [the iPhone screen](sources/iphone/phone-home-view.swift), [the watch screen](sources/watch/watch-home-view.swift), and the behavior tests in [tests](tests).

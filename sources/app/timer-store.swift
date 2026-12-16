@@ -7,12 +7,12 @@ import os
 protocol TimerPresetStoring {
     func load() -> [TimerPreset]
     func save(_ presets: [TimerPreset])
-    func loadSession() -> WatchTimingCheckpoint?
-    func saveSession(_ checkpoint: WatchTimingCheckpoint, runningPreset: TimerPreset?)
+    func loadSession() -> TimingCheckpoint?
+    func saveSession(_ checkpoint: TimingCheckpoint, runningPreset: TimerPreset?)
 }
 
 /// One local snapshot updated by stopwatch and timer commands.
-struct WatchTimingCheckpoint: Codable {
+struct TimingCheckpoint: Codable {
     let stopwatch: Stopwatch.Checkpoint
     let timers: TimerBoard.Checkpoint
 }
@@ -48,7 +48,7 @@ final class TimerStore {
     private(set) var visibleAlert: (presetID: UUID, kind: TimerAlertKind)?
 
     @ObservationIgnored private let presetStore: any TimerPresetStoring
-    @ObservationIgnored private let alertScheduler: any TimerAlertScheduling
+    @ObservationIgnored private let alertScheduler: (any TimerAlertScheduling)?
     @ObservationIgnored private let feedback: any TimerAlertFeedback
     @ObservationIgnored private var dueTask: Task<Void, Never>?
     @ObservationIgnored private var alertDismissalTask: Task<Void, Never>?
@@ -57,7 +57,7 @@ final class TimerStore {
     @ObservationIgnored private var playedAlerts: Set<String> = []
     @ObservationIgnored private let logger = Logger(subsystem: "app.zerotap", category: "timers")
 
-    init(presetStore: any TimerPresetStoring, alertScheduler: any TimerAlertScheduling, feedback: any TimerAlertFeedback) {
+    init(presetStore: any TimerPresetStoring, alertScheduler: (any TimerAlertScheduling)? = nil, feedback: any TimerAlertFeedback) {
         self.presetStore = presetStore
         self.alertScheduler = alertScheduler
         self.feedback = feedback
@@ -66,7 +66,7 @@ final class TimerStore {
         let wallTime = Date.now
         board = TimerBoard(presets: presetStore.load(), checkpoint: persisted?.timers, at: now, wallTime: wallTime)
         stopwatch = Stopwatch(checkpoint: persisted?.stopwatch, at: now, wallTime: wallTime)
-        alertScheduler.reconcile(board: board)
+        alertScheduler?.reconcile(board: board)
         saveSession()
     }
 
@@ -114,7 +114,7 @@ final class TimerStore {
         isForeground = isActive
         if isActive {
             processDue()
-            alertScheduler.reconcile(board: board)
+            alertScheduler?.reconcile(board: board)
         } else {
             dismissVisibleAlert()
         }
@@ -174,10 +174,10 @@ final class TimerStore {
             switch effect {
             case .scheduleAlerts(let presetID, let alerts):
                 if visibleAlert?.presetID == presetID { dismissVisibleAlert() }
-                alertScheduler.replace(presetID: presetID, name: board.preset(presetID)?.name ?? "", alerts: alerts)
+                alertScheduler?.replace(presetID: presetID, name: board.preset(presetID)?.name ?? "", alerts: alerts)
             case .cancelAlerts(let presetID):
                 if visibleAlert?.presetID == presetID { dismissVisibleAlert() }
-                alertScheduler.cancel(presetID: presetID)
+                alertScheduler?.cancel(presetID: presetID)
             case .alertDue(let presetID, let run, let kind, let lateness):
                 if isForeground, lateness <= Self.staleAlertTolerance {
                     playOnce(presetID: presetID, run: run, kind: kind)
@@ -190,7 +190,7 @@ final class TimerStore {
     private func saveSession() {
         let now = ContinuousClock.now
         let wallTime = Date.now
-        let checkpoint = WatchTimingCheckpoint(
+        let checkpoint = TimingCheckpoint(
             stopwatch: stopwatch.checkpoint(at: now, wallTime: wallTime),
             timers: board.checkpoint(at: now, wallTime: wallTime)
         )

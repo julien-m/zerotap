@@ -1,0 +1,260 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "phone.chrono" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stopwatch" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Chrono" } }
+      }
+    },
+    "phone.chrono.reset" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reset the stopwatch" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réinitialiser le chrono" } }
+      }
+    },
+    "phone.chrono.scroll_to_top" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Returns to the large stopwatch" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Revient au grand chrono" } }
+      }
+    },
+    "phone.editor.active_error" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reset this timer before editing it." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réinitialise ce minuteur avant de le modifier." } }
+      }
+    },
+    "phone.editor.alert" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pre-alert" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Préalerte" } }
+      }
+    },
+    "phone.editor.cancel" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Annuler" } }
+      }
+    },
+    "phone.editor.default_name %lld" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Timer %lld" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteur %lld" } }
+      }
+    },
+    "phone.editor.delete" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete timer" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer le minuteur" } }
+      }
+    },
+    "phone.editor.duration" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Duration" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Durée" } }
+      }
+    },
+    "phone.editor.duration_error" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose a duration of at least 1 second." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Choisis une durée d’au moins 1 seconde." } }
+      }
+    },
+    "phone.editor.edit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Edit timer" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Modifier le minuteur" } }
+      }
+    },
+    "phone.editor.lead" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Before the end" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Avant la fin" } }
+      }
+    },
+    "phone.editor.lead_error" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose a pre-alert shorter than the duration and greater than zero." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Choisis une préalerte supérieure à zéro et plus courte que la durée." } }
+      }
+    },
+    "phone.editor.minutes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Minutes" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minutes" } }
+      }
+    },
+    "phone.editor.name" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Name" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nom" } }
+      }
+    },
+    "phone.editor.name_limit %lld" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use %lld characters or fewer." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Utilise %lld caractères maximum." } }
+      }
+    },
+    "phone.editor.name_required" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a timer name." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Saisis un nom de minuteur." } }
+      }
+    },
+    "phone.editor.new" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "New timer" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nouveau minuteur" } }
+      }
+    },
+    "phone.editor.save" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Enregistrer" } }
+      }
+    },
+    "phone.editor.seconds" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Seconds" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Secondes" } }
+      }
+    },
+    "phone.editor.vibrate" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Vibrate before the end" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Vibrer avant la fin" } }
+      }
+    },
+    "phone.pause" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pause" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Pause" } }
+      }
+    },
+    "phone.resume" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Resume" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre" } }
+      }
+    },
+    "phone.start" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Start" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Démarrer" } }
+      }
+    },
+    "phone.timer.edit.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Opens timer settings" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ouvre les réglages du minuteur" } }
+      }
+    },
+    "phone.timer.pause %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pause %@" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Mettre en pause %@" } }
+      }
+    },
+    "phone.timer.paused %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Paused · %@" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "En pause · %@" } }
+      }
+    },
+    "phone.timer.ready %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ready · %@" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Prêt · %@" } }
+      }
+    },
+    "phone.timer.reset %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reset %@" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réinitialiser %@" } }
+      }
+    },
+    "phone.timer.restart %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Restart %@" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Relancer %@" } }
+      }
+    },
+    "phone.timer.resume %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Resume %@" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre %@" } }
+      }
+    },
+    "phone.timer.running %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Running · %@" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "En cours · %@" } }
+      }
+    },
+    "phone.timer.start %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Start %@" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Démarrer %@" } }
+      }
+    },
+    "phone.timers" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Timers" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Minuteurs" } }
+      }
+    },
+    "timer.announce.advance %@ %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, %2$@ left" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, plus que %2$@" } }
+      }
+    },
+    "timer.announce.finished %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ finished" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "%@ terminé" } }
+      }
+    },
+    "timer.add" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add a timer" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouter un minuteur" } }
+      }
+    },
+    "timer.alert.advance %@" : {
+      "comment" : "The argument is the configured lead time, such as 10 s.",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pre-alert · %@" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Préalerte · %@" } }
+      }
+    },
+    "timer.alert.finished" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Finished · Ready" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Terminé · prêt" } }
+      }
+    },
+    "timer.remaining.minutes %lld" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld min" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld min" } }
+      }
+    },
+    "timer.remaining.under-minute" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "< 1 min" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "< 1 min" } }
+      }
+    },
+    "timer.restart %@ %@" : {
+      "comment" : "Accessibility label for resetting a running timer. Arguments are its name and configured duration.",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Restart %1$@ from %2$@" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Relancer %1$@ depuis %2$@" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}
