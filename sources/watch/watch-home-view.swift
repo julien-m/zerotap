@@ -138,9 +138,9 @@ private struct ChronoSection: View {
             }
             HStack(spacing: Spacing.sm) {
                 Button {
-                    onReset()
+                    onToggle()
                 } label: {
-                    Image(systemName: "arrow.counterclockwise")
+                    Image(systemName: stopwatch.isRunning ? "pause.fill" : "play.fill")
                         .font(.footnote.weight(.semibold))
                         .frame(width: WatchTheme.compactControl, height: WatchTheme.compactControl)
                         .background(WatchTheme.control, in: Circle())
@@ -148,25 +148,22 @@ private struct ChronoSection: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(primaryTitle + " le chrono")
+                .accessibilityIdentifier("chrono-toggle-btn")
+
+                Button {
+                    onReset()
+                } label: {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(stopwatch.isRunning ? .black : WatchTheme.accent)
+                        .frame(width: WatchTheme.minimumTarget, height: WatchTheme.minimumTarget)
+                        .background(stopwatch.isRunning ? WatchTheme.accent : WatchTheme.accentFill, in: Circle())
+                }
+                .buttonStyle(.plain)
                 .accessibilityLabel("Réinitialiser le chrono")
                 .accessibilityHint("Revient à zéro en gardant l’état lancé ou arrêté")
                 .accessibilityIdentifier("chrono-reset-btn")
-
-                Button {
-                    onToggle()
-                } label: {
-                    Label(primaryTitle, systemImage: stopwatch.isRunning ? "pause.fill" : "play.fill")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, Spacing.base)
-                        .frame(minWidth: 88, minHeight: WatchTheme.compactControl)
-                        .background(WatchTheme.accent, in: Capsule())
-                        .frame(minHeight: WatchTheme.minimumTarget)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(primaryTitle + " le chrono")
-                .accessibilityIdentifier("chrono-toggle-btn")
             }
         }
         .frame(maxWidth: .infinity)

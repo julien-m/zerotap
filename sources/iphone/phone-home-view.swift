@@ -18,7 +18,6 @@ struct PhoneHomeView: View {
 
     let store: TimerStore
 
-    @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.scenePhase) private var scenePhase
     @State private var chronoIsAboveViewport = false
     @State private var editor: PhoneTimerEditorTarget?
@@ -97,25 +96,27 @@ struct PhoneHomeView: View {
                     }
                     .accessibilityIdentifier("chrono-elapsed")
             }
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
+                Button(action: store.toggleStopwatch) {
+                    Image(systemName: store.stopwatch.isRunning ? "pause.fill" : "play.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .frame(width: 36, height: 36)
+                        .background(PhoneTheme.control, in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(stopwatchAction)
+                .accessibilityIdentifier("chrono-toggle-btn")
+
                 Button(action: store.resetStopwatch) {
                     Image(systemName: "arrow.counterclockwise")
-                        .font(.system(size: 20, weight: .semibold))
-                        .frame(width: 56, height: 56)
-                        .background(PhoneTheme.control, in: Circle())
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(store.stopwatch.isRunning ? .black : PhoneTheme.accent)
+                        .frame(width: 52, height: 52)
+                        .background(PhoneTheme.accent.opacity(store.stopwatch.isRunning ? 1 : 0.18), in: Circle())
                 }
                 .accessibilityLabel("phone.chrono.reset")
                 .accessibilityIdentifier("chrono-reset-btn")
-
-                Button(action: store.toggleStopwatch) {
-                    Label(stopwatchAction, systemImage: store.stopwatch.isRunning ? "pause.fill" : "play.fill")
-                        .font(.headline)
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 16)
-                        .frame(maxWidth: textSize.isAccessibilitySize ? .infinity : 200, minHeight: 56)
-                        .background(PhoneTheme.accent, in: Capsule())
-                }
-                .accessibilityIdentifier("chrono-toggle-btn")
             }
             .buttonStyle(.plain)
         }
