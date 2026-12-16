@@ -67,6 +67,10 @@ struct UserDefaultsPresetStore: TimerPresetStoring {
         do {
             if try CountdownWidgetState.update(state, in: widgetDefaults) {
                 WidgetCenter.shared.reloadTimelines(ofKind: CountdownWidgetState.kind)
+                // watchOS caches suggestion relevance separately from the displayed timeline.
+                if #available(watchOS 11, *) {
+                    WidgetCenter.shared.invalidateRelevance(ofKind: CountdownWidgetState.kind)
+                }
             }
         } catch {
             logger.error("event=widget_countdown_encode_failed")
