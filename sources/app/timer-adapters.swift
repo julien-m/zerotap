@@ -263,16 +263,6 @@ final class NotificationAlertScheduler: TimerAlertScheduling {
     private static func content(name: String, run: Int, kind: TimerAlertKind) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = name
-        #if os(iOS)
-        switch kind {
-        case .advance(let seconds):
-            let time = TimerPreset.shortDuration(seconds: seconds)
-            content.body = String(localized: "timer.alert.advance \(time)")
-        case .expiry:
-            content.body = String(localized: "timer.alert.finished")
-        }
-        content.sound = UNNotificationSound(named: UNNotificationSoundName(PhoneAlertFeedback.soundFile))
-        #else
         switch kind {
         case .advance(let seconds):
             let time = TimerPreset.shortDuration(seconds: seconds)
@@ -281,7 +271,6 @@ final class NotificationAlertScheduler: TimerAlertScheduling {
             content.body = String(localized: "watch.alert.finished")
         }
         content.sound = .default
-        #endif
         content.threadIdentifier = "zerotap.timers"
         content.userInfo = ["kind": kindName(kind), "run": run]
         return content
@@ -335,26 +324,29 @@ final class TimerNotificationDelegate: NSObject, UNUserNotificationCenterDelegat
 }
 
 extension TimerStore {
-    /// Production wiring: local defaults, system notifications and device feedback.
+    /// Production wiring for on-device feedback and, on watchOS, background notifications.
     static let live: TimerStore = {
         let center = UNUserNotificationCenter.current()
+        #if os(watchOS)
         let delegate = TimerNotificationDelegate()
         center.delegate = delegate
-        #if os(watchOS)
-        let feedback = DeviceAlertFeedback()
-        #else
-        let feedback = PhoneAlertFeedback()
-        #endif
         let store = TimerStore(
             presetStore: UserDefaultsPresetStore(),
             alertScheduler: NotificationAlertScheduler(center: center),
-            feedback: feedback
+            feedback: DeviceAlertFeedback()
         )
         delegate.store = store
         liveDelegate = delegate
         return store
+        #else
+        // The iOS app only scheduled timer notifications. Clear pending requests from older builds.
+        center.removeAllPendingNotificationRequests()
+        return TimerStore(presetStore: UserDefaultsPresetStore(), feedback: PhoneAlertFeedback())
+        #endif
     }()
 
+    #if os(watchOS)
     /// The notification center keeps only a weak reference to its delegate.
     @MainActor private static var liveDelegate: TimerNotificationDelegate?
+    #endif
 }
