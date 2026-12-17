@@ -31,6 +31,12 @@
         "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucune activité en cours" } }
       }
     },
+    "widget.countdown.finished" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Finished" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Terminé" } }
+      }
+    },
     "phone.chrono" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Stopwatch" } },

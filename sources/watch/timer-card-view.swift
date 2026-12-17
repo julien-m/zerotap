@@ -12,14 +12,13 @@ struct TimerCard: View {
     var body: some View {
         let alert = store.visibleAlert.flatMap { $0.presetID == preset.id ? $0.kind : nil }
         if case .running(let endsAt) = store.board.status(of: preset.id) {
-            let origin = ContinuousClock.now
             let wallTime = Date.now
+            let deadline = wallTime.addingTimeInterval(seconds(ContinuousClock.now.duration(to: endsAt)))
             if isLuminanceReduced {
-                let deadline = wallTime.addingTimeInterval(seconds(origin.duration(to: endsAt)))
-                let schedule = ExplicitTimelineSchedule(alwaysOnDates(from: wallTime, to: deadline))
-                countdown(schedule, origin: origin, wallTime: wallTime, alert: alert)
+                let schedule = ExplicitTimelineSchedule(CountdownFrames.alwaysOnDates(from: wallTime, to: deadline))
+                countdown(schedule, endsAt: endsAt, deadline: deadline, alert: alert)
             } else {
-                countdown(.periodic(from: wallTime, by: 0.25), origin: origin, wallTime: wallTime, alert: alert)
+                countdown(.periodic(from: wallTime, by: 0.25), endsAt: endsAt, deadline: deadline, alert: alert)
             }
         } else {
             card(at: .now, alert: alert, showsSeconds: true)
@@ -28,26 +27,15 @@ struct TimerCard: View {
 
     private func countdown(
         _ schedule: some TimelineSchedule,
-        origin: ContinuousClock.Instant,
-        wallTime: Date,
+        endsAt: ContinuousClock.Instant,
+        deadline: Date,
         alert: TimerAlertKind?
     ) -> some View {
         TimelineView(schedule) { context in
-            // watchOS can ask for future frames while the screen is dimmed.
-            let instant = origin.advanced(by: .seconds(context.date.timeIntervalSince(wallTime)))
+            // watchOS can render future frames while the screen is dimmed and ZeroTap is suspended;
+            // the frame at the deadline must already show the finished timer.
+            let instant = CountdownFrames.instant(for: context.date, deadline: deadline, endsAt: endsAt)
             card(at: instant, alert: alert, showsSeconds: !isLuminanceReduced || context.cadence <= .seconds)
-        }
-    }
-
-    private func alwaysOnDates(from now: Date, to deadline: Date) -> [Date] {
-        guard now < deadline else { return [now] }
-        let lastMinute = 60
-        let remainingSeconds = Int(ceil(deadline.timeIntervalSince(now)))
-        // Request the short per-second burst recommended by Apple for countdowns.
-        let minutes = stride(from: lastMinute * 2, to: remainingSeconds, by: lastMinute)
-        let lastSeconds = 0 ..< min(lastMinute + 1, remainingSeconds)
-        return [now] + (Array(minutes) + Array(lastSeconds)).sorted(by: >).map {
-            deadline.addingTimeInterval(-Double($0))
         }
     }
 
@@ -200,7 +188,8 @@ struct TimerCard: View {
     private func statusText(_ status: TimerStatus) -> String {
         let length = TimerPreset.shortDuration(seconds: preset.durationSeconds)
         switch status {
-        case .ready, .finished: return "Prêt · \(length)"
+        case .ready: return "Prêt · \(length)"
+        case .finished: return String(localized: "timer.alert.finished") + " · \(length)"
         case .running: return "En cours · \(length)"
         case .paused: return "En pause · \(length)"
         }
@@ -220,6 +209,15 @@ struct TimerCard: View {
             case .expiry:
                 Text("timer.alert.finished")
                     .foregroundStyle(WatchTheme.accent)
+            case nil where status == .finished:
+                // Kept until reset or restart, so a dimmed or reopened screen still shows the end.
+                Label {
+                    Text("timer.alert.finished")
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill")
+                }
+                .foregroundStyle(WatchTheme.accent)
+                .fontWeight(.semibold)
             case nil:
                 HStack(spacing: Spacing.xs) {
                     Text(statusText(status))

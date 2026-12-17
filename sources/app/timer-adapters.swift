@@ -54,14 +54,14 @@ struct UserDefaultsPresetStore: TimerPresetStoring {
         }
     }
 
-    func saveSession(_ checkpoint: TimingCheckpoint, runningPreset: TimerPreset?) {
+    func saveSession(_ checkpoint: TimingCheckpoint, countdownPreset: TimerPreset?) {
         do {
             defaults.set(try JSONEncoder().encode(checkpoint), forKey: Self.sessionKey)
         } catch {
             logger.error("event=timing_session_encode_failed")
         }
         #if os(watchOS)
-        updateWidget(with: checkpoint, preset: runningPreset)
+        updateWidget(with: checkpoint, preset: countdownPreset)
         #endif
     }
 
@@ -78,17 +78,26 @@ struct UserDefaultsPresetStore: TimerPresetStoring {
         } else {
             stopwatch = nil
         }
+        let now = Date.now
         let countdown = preset.flatMap { preset -> CountdownWidgetState? in
+            let deadline: Date?
             switch checkpoint.timers.active?.phase {
-            case .running(let deadline) where deadline > Date.now:
-                CountdownWidgetState(timerID: preset.id, name: preset.name, deadline: deadline,
-                                     pausedSeconds: nil, stopwatch: stopwatch)
+            case .running(let runDeadline):
+                deadline = runDeadline
             case .paused(let remaining):
-                CountdownWidgetState(timerID: preset.id, name: preset.name, deadline: nil,
-                                     pausedSeconds: Int(remaining.components.seconds) + (remaining.components.attoseconds > 0 ? 1 : 0),
-                                     stopwatch: stopwatch)
-            default: nil
+                return CountdownWidgetState(timerID: preset.id, name: preset.name, deadline: nil,
+                                            pausedSeconds: Int(remaining.components.seconds) + (remaining.components.attoseconds > 0 ? 1 : 0),
+                                            stopwatch: stopwatch)
+            case nil:
+                // The run of `preset` just finished; its last deadline keeps the end on the card.
+                let previous = CountdownWidgetState.load(from: widgetDefaults)
+                deadline = previous?.timerID == preset.id ? previous?.deadline : nil
             }
+            let state = deadline.map {
+                CountdownWidgetState(timerID: preset.id, name: preset.name, deadline: $0, pausedSeconds: nil, stopwatch: stopwatch)
+            }
+            guard let state, let until = state.finishedUntil, until > now else { return nil }
+            return state
         }
         let state = countdown ?? stopwatch.map { readout in
             CountdownWidgetState(timerID: nil, name: nil, deadline: nil, pausedSeconds: nil, stopwatch: readout)
@@ -318,12 +327,14 @@ struct DeviceAlertFeedback: TimerAlertFeedback {
     private static let repeatDelay: Duration = .milliseconds(700)
 
     func play(_ kind: TimerAlertKind, timerName: String, repeatWhileCurrent: @escaping @MainActor () -> Bool) {
-        WKInterfaceDevice.current().play(.notification)
-        // WatchKit supplies fixed patterns. Repeat the same pattern while this alert is current.
+        // Use the same WatchKit pattern for the pre-alert and expiry. Like STRAPT, repeat it
+        // only while that run can still present its alert.
+        let pattern: WKHapticType = .notification
+        WKInterfaceDevice.current().play(pattern)
         Task { @MainActor in
             try await Task.sleep(for: Self.repeatDelay)
             guard repeatWhileCurrent() else { return }
-            WKInterfaceDevice.current().play(.notification)
+            WKInterfaceDevice.current().play(pattern)
         }
         switch kind {
         case .advance(let seconds):

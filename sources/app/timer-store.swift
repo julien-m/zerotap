@@ -8,7 +8,8 @@ protocol TimerPresetStoring {
     func load() -> [TimerPreset]
     func save(_ presets: [TimerPreset])
     func loadSession() -> TimingCheckpoint?
-    func saveSession(_ checkpoint: TimingCheckpoint, runningPreset: TimerPreset?)
+    /// `countdownPreset` is the active timer, or else the timer whose run just finished.
+    func saveSession(_ checkpoint: TimingCheckpoint, countdownPreset: TimerPreset?)
 }
 
 /// One local snapshot updated by stopwatch and timer commands.
@@ -109,7 +110,14 @@ final class TimerStore {
     /// Applies a card command only to the timer represented by the card.
     func perform(_ command: TimingControl, forTimer id: UUID) {
         let now = ContinuousClock.now
-        #if !os(watchOS)
+        #if os(watchOS)
+        // The watch card of a finished timer offers only reset, which starts that timer again.
+        // It may still hold the expired run when the widget command arrives before the due check.
+        if command == .reset, board.status(of: id, at: now) == .finished {
+            apply(board.restartFromCard(id, at: now))
+            return
+        }
+        #else
         if command == .reset {
             apply(board.restartFromCard(id, at: now))
             return
@@ -238,8 +246,8 @@ final class TimerStore {
             stopwatch: stopwatch.checkpoint(at: now, wallTime: wallTime),
             timers: board.checkpoint(at: now, wallTime: wallTime)
         )
-        let preset = checkpoint.timers.active.flatMap { board.preset($0.presetID) }
-        presetStore.saveSession(checkpoint, runningPreset: preset)
+        let preset = checkpoint.timers.active.flatMap { board.preset($0.presetID) } ?? board.lastFinishedPreset
+        presetStore.saveSession(checkpoint, countdownPreset: preset)
     }
 
     private func scheduleDueCheck() {

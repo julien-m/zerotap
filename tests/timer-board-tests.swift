@@ -332,3 +332,58 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     ])
     #expect(timers.status(of: plank.id) == .paused(remaining: .milliseconds(9_990)))
 }
+
+@Test func alwaysOnFramesEndOnTheDeadlineAndShowTheFinishedTimer() throws {
+    let timer = TimerPreset.stub(seconds: 75)
+    let start = ContinuousClock.now
+    // A realistic wall time makes Date arithmetic round, as on the watch.
+    let wallStart = Date(timeIntervalSinceReferenceDate: 787_000_000.123_456)
+    var timers = board(timer)
+    _ = try timers.start(timer.id, at: start)
+    guard case .running(let endsAt) = timers.status(of: timer.id) else {
+        Issue.record("the timer should be running")
+        return
+    }
+    let deadline = wallStart.addingTimeInterval(Double(timer.durationSeconds))
+    let frames = CountdownFrames.alwaysOnDates(from: wallStart, to: deadline)
+    let shown = frames.map { CountdownFrames.instant(for: $0, deadline: deadline, endsAt: endsAt) }
+
+    #expect(frames.last == deadline)
+    #expect(frames == frames.sorted())
+    #expect(timers.status(of: timer.id, at: shown[shown.count - 1]) == .finished)
+    #expect(timers.remaining(of: timer.id, at: shown[shown.count - 1]) == timer.duration)
+    // Each per-second frame shows its own second, down to 00:01 just before the end.
+    let lastSeconds = shown.dropLast().suffix(CountdownFrames.perSecondWindow)
+    let readouts = lastSeconds.map { TimerPreset.display(timers.remaining(of: timer.id, at: $0)) }
+    let expected = (1 ... CountdownFrames.perSecondWindow).reversed().map { TimerPreset.display(.seconds($0)) }
+    #expect(readouts == expected)
+}
+
+@Test func frameJustBeforeTheWallDeadlineStillCountsDown() throws {
+    let timer = TimerPreset.stub(seconds: 5)
+    let start = ContinuousClock.now
+    var timers = board(timer)
+    _ = try timers.start(timer.id, at: start)
+    guard case .running(let endsAt) = timers.status(of: timer.id) else {
+        Issue.record("the timer should be running")
+        return
+    }
+    let deadline = Date(timeIntervalSinceReferenceDate: 787_000_000.5)
+    let almost = CountdownFrames.instant(for: deadline.addingTimeInterval(-0.5), deadline: deadline, endsAt: endsAt)
+    #expect(timers.status(of: timer.id, at: almost) == .running(endsAt: endsAt))
+    #expect(CountdownFrames.instant(for: deadline.addingTimeInterval(1), deadline: deadline, endsAt: endsAt) == endsAt)
+}
+
+@Test func finishedCardRestartsBeforeTheDueCheckRuns() throws {
+    let timer = TimerPreset.stub(seconds: 20, advance: 5)
+    let start = ContinuousClock.now
+    var timers = board(timer)
+    _ = try timers.start(timer.id, at: start)
+    // The suspended app has not processed the deadline yet when the card's reset arrives.
+    let tap = start.advanced(by: .seconds(21))
+    #expect(timers.status(of: timer.id, at: tap) == .finished)
+    let effects = timers.restartFromCard(timer.id, at: tap)
+    #expect(effects.count == 1)
+    #expect(timers.remaining(of: timer.id, at: tap) == timer.duration)
+    #expect(timers.pendingAlerts().map(\.kind) == [.advance(seconds: 5), .expiry])
+}

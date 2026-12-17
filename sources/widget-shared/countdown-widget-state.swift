@@ -11,6 +11,9 @@ struct CountdownWidgetState: Codable {
     static let kind = "ZeroTapCountdown"
     static let url = URL(string: "zerotap-watch://timers")
     private static let key = "zerotap.widget-countdown.v1"
+    /// How long the card shows a finished countdown, with its targeted reset, before handing
+    /// over to the stopwatch or the idle state. A past deadline marks the countdown as finished.
+    static let finishedDisplay: TimeInterval = 60
 
     let timerID: UUID?
     let name: String?
@@ -43,6 +46,11 @@ struct CountdownWidgetState: Codable {
             defaults.removeObject(forKey: key)
         }
         return true
+    }
+
+    /// End of the finished display for a running or finished countdown.
+    var finishedUntil: Date? {
+        pausedSeconds == nil ? deadline?.addingTimeInterval(Self.finishedDisplay) : nil
     }
 
     private func matchesStopwatch(_ previous: StopwatchReadout?) -> Bool {

@@ -19,6 +19,8 @@ struct CountdownWidget: Widget {
 private struct CountdownEntry: TimelineEntry {
     enum Clock {
         case countdown(name: String, state: CountdownWidgetState)
+        /// The countdown reached its deadline; only its reset is offered until the stopwatch takes over.
+        case finished(name: String, timerID: UUID?)
         case stopwatch(CountdownWidgetState.StopwatchReadout)
     }
 
@@ -43,6 +45,10 @@ private struct CountdownTimelineProvider: TimelineProvider {
         if let deadline = state?.deadline, deadline > now {
             entries.append(entry(at: deadline, state: state))
         }
+        // Hand over to the stopwatch, or the idle state, once the finished display ends.
+        if let until = state?.finishedUntil, until > now {
+            entries.append(entry(at: until, state: state))
+        }
         completion(Timeline(entries: entries, policy: .never))
     }
 
@@ -51,11 +57,12 @@ private struct CountdownTimelineProvider: TimelineProvider {
         let now = Date.now
         let state = CountdownWidgetState.load()
         let context: RelevantContext
-        if let deadline = state?.deadline, deadline > now {
+        if let until = state?.finishedUntil, until > now {
+            // Stay relevant through the finished display so the end does not drop out of the stack.
             if #available(watchOS 26, *) {
-                context = .date(range: now...deadline, kind: .scheduled)
+                context = .date(range: now...until, kind: .scheduled)
             } else {
-                context = .date(from: now, to: deadline)
+                context = .date(from: now, to: until)
             }
         } else if case .running = state?.stopwatch {
             context = .date(now)
@@ -65,10 +72,14 @@ private struct CountdownTimelineProvider: TimelineProvider {
         return WidgetRelevance([WidgetRelevanceAttribute(context: context)])
     }
 
+    /// A running or paused countdown takes priority, then its finished display, then the stopwatch.
     private func entry(at date: Date, state: CountdownWidgetState?) -> CountdownEntry {
         if let state, let name = state.name,
            state.deadline.map({ $0 > date }) ?? (state.pausedSeconds != nil) {
             return CountdownEntry(date: date, clock: .countdown(name: name, state: state))
+        }
+        if let state, let name = state.name, let until = state.finishedUntil, date < until {
+            return CountdownEntry(date: date, clock: .finished(name: name, timerID: state.timerID))
         }
         return CountdownEntry(date: date, clock: state?.stopwatch.map(CountdownEntry.Clock.stopwatch))
     }
@@ -90,6 +101,14 @@ private struct CountdownWidgetView: View {
                 }
                 if let id = timer.timerID {
                     TimingControlButtons(timerID: id, isPaused: timer.pausedSeconds != nil)
+                }
+            case .finished(let name, let timerID):
+                readout(Text(name), symbol: "checkmark.circle.fill") {
+                    Text("widget.countdown.finished")
+                }
+                if let timerID {
+                    // Reset starts this finished timer again; it never acts on the stopwatch.
+                    TimingControlButtons(timerID: timerID, isPaused: false, canToggle: false)
                 }
             case .stopwatch(.running(let start)):
                 readout(Text("phone.chrono"), symbol: "stopwatch") {

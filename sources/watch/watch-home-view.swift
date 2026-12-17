@@ -23,6 +23,11 @@ struct WatchHomeView: View {
     @State private var widgetRequest: UUID?
     let store: TimerStore
 
+    private var allowsInAppFeedback: Bool {
+        // The Always On scene can still deliver haptics while ZeroTap is visible with the wrist down.
+        scenePhase == .active || (scenePhase == .inactive && isLuminanceReduced)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
@@ -94,8 +99,8 @@ struct WatchHomeView: View {
             editorTarget = nil
             widgetRequest = UUID()
         }
-        .onChange(of: scenePhase, initial: true) { _, phase in
-            store.setForeground(phase == .active)
+        .onChange(of: allowsInAppFeedback, initial: true) { _, allowsFeedback in
+            store.setForeground(allowsFeedback)
         }
     }
 }
