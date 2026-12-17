@@ -20,9 +20,9 @@ enum WatchTheme {
 /// Spacing tokens from the shared scale (2, 4, 8, 12, 16, 24, 32 pt).
 enum Spacing {
     static let xxs: CGFloat = 2
-    static let xs: CGFloat = 4
-    static let sm: CGFloat = 8
-    static let md: CGFloat = 12
+    static let xsmall: CGFloat = 4
+    static let small: CGFloat = 8
+    static let medium: CGFloat = 12
     static let base: CGFloat = 16
-    static let lg: CGFloat = 24
+    static let large: CGFloat = 24
 }

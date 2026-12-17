@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// A read-only timing snapshot for the watch app's WidgetKit extension.
 struct CountdownWidgetState: Codable {
@@ -14,6 +15,7 @@ struct CountdownWidgetState: Codable {
     /// How long the card shows a finished countdown, with its targeted reset, before handing
     /// over to the stopwatch or the idle state. A past deadline marks the countdown as finished.
     static let finishedDisplay: TimeInterval = 60
+    private static let logger = Logger(subsystem: "app.zerotap", category: "widget-snapshot")
 
     let timerID: UUID?
     let name: String?
@@ -21,9 +23,21 @@ struct CountdownWidgetState: Codable {
     let pausedSeconds: Int?
     let stopwatch: StopwatchReadout?
 
+    /// Returns nil when nothing is stored or the snapshot is unreadable; only the latter is logged.
     static func load(from defaults: UserDefaults? = UserDefaults(suiteName: group)) -> Self? {
-        guard let data = defaults?.data(forKey: key) else { return nil }
-        return try? JSONDecoder().decode(Self.self, from: data)
+        guard let defaults else {
+            logger.error("event=widget_snapshot_group_unavailable")
+            return nil
+        }
+        // No snapshot yet: nothing runs, or the app has not saved since installation.
+        guard let data = defaults.data(forKey: key) else { return nil }
+        do {
+            return try JSONDecoder().decode(Self.self, from: data)
+        } catch {
+            // The next save from the app replaces the unreadable snapshot.
+            logger.error("event=widget_snapshot_decode_failed bytes=\(data.count, privacy: .public)")
+            return nil
+        }
     }
 
     /// Returns true only when the widget needs to reload its timeline.

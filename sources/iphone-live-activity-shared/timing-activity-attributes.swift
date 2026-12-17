@@ -13,7 +13,8 @@ struct TimingActivityAttributes: ActivityAttributes {
 
         var countdownID: UUID? {
             switch self {
-            case .controlledCountdown(let id, _, _, _), .pausedCountdown(let id, _, _), .finishedCountdown(let id, _): id
+            case .controlledCountdown(let id, _, _, _), .pausedCountdown(let id, _, _),
+                 .finishedCountdown(let id, _): id
             default: nil
             }
         }

@@ -3,17 +3,16 @@ import Testing
 @testable import ZeroTapCore
 
 private extension TimerPreset {
-    static func stub(name: String = "Minuteur", seconds: Int = 90, advance: Int? = nil) -> TimerPreset {
-        // Valid by construction for every call site below; an invalid stub is a test bug.
-        try! TimerPreset(name: name, durationSeconds: seconds, advanceAlertSeconds: advance)
+    static func stub(name: String = "Minuteur", seconds: Int = 90, advance: Int? = nil) throws -> TimerPreset {
+        try TimerPreset(name: name, durationSeconds: seconds, advanceAlertSeconds: advance)
     }
 }
 
 private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets: presets) }
 
 @Test func finishedCardRestartsItsTimerAndCannotReplaceANewerOne() throws {
-    let timer = TimerPreset.stub(seconds: 15, advance: 10)
-    let other = TimerPreset.stub()
+    let timer = try TimerPreset.stub(seconds: 15, advance: 10)
+    let other = try TimerPreset.stub()
     let start = ContinuousClock.now
     var timers = board(timer, other)
     _ = try timers.start(timer.id, at: start)
@@ -35,7 +34,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 @Test func activeCountdownSurvivesProcessRelaunch() throws {
     let start = ContinuousClock.now
     let wallStart = Date(timeIntervalSinceReferenceDate: 1_000)
-    let timer = TimerPreset.stub(advance: 10), other = TimerPreset.stub()
+    let timer = try TimerPreset.stub(advance: 10), other = try TimerPreset.stub()
     var before = board(timer, other)
     _ = try before.start(timer.id, at: start)
     let data = try JSONEncoder().encode(before.checkpoint(at: start, wallTime: wallStart))
@@ -60,7 +59,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 @Test func pausedCountdownStaysFrozenAcrossRelaunch() throws {
     let start = ContinuousClock.now
     let wall = Date(timeIntervalSinceReferenceDate: 1_000)
-    let timer = TimerPreset.stub(), other = TimerPreset.stub()
+    let timer = try TimerPreset.stub(), other = try TimerPreset.stub()
     var before = board(timer, other)
     _ = try before.start(timer.id, at: start)
     let pausedAt = start.advanced(by: .seconds(30))
@@ -77,7 +76,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 @Test func recoveryAfterDeadlineFinishesTheTimerWithoutReplayingAlerts() throws {
     let start = ContinuousClock.now
     let wall = Date(timeIntervalSinceReferenceDate: 1_000)
-    let timer = TimerPreset.stub(advance: 10), other = TimerPreset.stub()
+    let timer = try TimerPreset.stub(advance: 10), other = try TimerPreset.stub()
     var before = board(timer, other)
     _ = try before.start(timer.id, at: start)
     let saved = before.checkpoint(at: start, wallTime: wall)
@@ -94,7 +93,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func startingAnotherTimerResetsPreviousAndCancelsItsAlerts() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(name: "Gainage"), rest = TimerPreset.stub(name: "Repos")
+    let plank = try TimerPreset.stub(name: "Gainage"), rest = try TimerPreset.stub(name: "Repos")
     var timers = board(plank, rest)
     _ = try timers.start(plank.id, at: start)
     let switchedAt = start.advanced(by: .seconds(53))
@@ -110,7 +109,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testPausedTimerKeepsSlotUntilReset() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(), rest = TimerPreset.stub()
+    let plank = try TimerPreset.stub(), rest = try TimerPreset.stub()
     var timers = board(plank, rest)
     _ = try timers.start(plank.id, at: start)
     #expect(try timers.pause(plank.id, at: start.advanced(by: .seconds(5))) == [.cancelAlerts(presetID: plank.id)])
@@ -125,7 +124,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func startingAnotherTimerAlsoResetsAPausedTimer() throws {
     let start = ContinuousClock.now
-    let first = TimerPreset.stub(), second = TimerPreset.stub()
+    let first = try TimerPreset.stub(), second = try TimerPreset.stub()
     var timers = board(first, second)
     _ = try timers.start(first.id, at: start)
     let pausedAt = start.advanced(by: .seconds(25))
@@ -138,7 +137,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testResetRunningTimerRestartsFromFullDurationAndReschedulesAlerts() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(seconds: 90, advance: 10), rest = TimerPreset.stub()
+    let plank = try TimerPreset.stub(seconds: 90, advance: 10), rest = try TimerPreset.stub()
     var timers = board(plank, rest)
     _ = try timers.start(plank.id, at: start)
     _ = timers.handleDue(at: start.advanced(by: .seconds(80)))
@@ -159,14 +158,16 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testPauseFreezesAndResumeContinuesFromRemaining() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(seconds: 90)
+    let plank = try TimerPreset.stub(seconds: 90)
     var timers = board(plank)
     _ = try timers.start(plank.id, at: start)
     _ = try timers.pause(plank.id, at: start.advanced(by: .seconds(30)))
     #expect(timers.remaining(of: plank.id, at: start.advanced(by: .seconds(500))) == .seconds(60))
     let resumeAt = start.advanced(by: .seconds(600))
     #expect(try timers.resume(plank.id, at: resumeAt) == [
-        .scheduleAlerts(presetID: plank.id, alerts: [ScheduledAlert(presetID: plank.id, run: 2, kind: .expiry, fireAt: resumeAt.advanced(by: .seconds(60)))])
+        .scheduleAlerts(presetID: plank.id, alerts: [
+            ScheduledAlert(presetID: plank.id, run: 2, kind: .expiry, fireAt: resumeAt.advanced(by: .seconds(60)))
+        ])
     ])
     #expect(!timers.isCurrent(presetID: plank.id, run: 1, kind: .expiry))
     #expect(timers.remaining(of: plank.id, at: resumeAt.advanced(by: .seconds(15))) == .seconds(45))
@@ -174,7 +175,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testExpiryAtDeadlineFinishesAndFreesSlotOnce() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(seconds: 90), rest = TimerPreset.stub()
+    let plank = try TimerPreset.stub(seconds: 90), rest = try TimerPreset.stub()
     var timers = board(plank, rest)
     _ = try timers.start(plank.id, at: start)
     let deadline = start.advanced(by: .seconds(90))
@@ -193,7 +194,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testAdvanceAlertSchedulesAndFiresOnceBeforeExpiry() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(seconds: 120, advance: 90)
+    let plank = try TimerPreset.stub(seconds: 120, advance: 90)
     var timers = board(plank)
     let effects = try timers.start(plank.id, at: start)
     let advanceAt = start.advanced(by: .seconds(30)), deadline = start.advanced(by: .seconds(120))
@@ -213,7 +214,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testResumeAfterAdvanceMomentSkipsObsoleteAdvanceAlert() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(seconds: 60, advance: 10)
+    let plank = try TimerPreset.stub(seconds: 60, advance: 10)
     var timers = board(plank)
     _ = try timers.start(plank.id, at: start)
     // Paused with 5 s left, after the 10 s pre-alert moment, without handleDue having run.
@@ -227,7 +228,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testLateCatchUpReportsLatenessForBothAlerts() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(seconds: 60, advance: 10)
+    let plank = try TimerPreset.stub(seconds: 60, advance: 10)
     var timers = board(plank)
     _ = try timers.start(plank.id, at: start)
     let resumedFromBackground = start.advanced(by: .seconds(65))
@@ -240,7 +241,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testResetOrDeleteCancelsAlertsAndInactiveResetHasNoEffect() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(), rest = TimerPreset.stub()
+    let plank = try TimerPreset.stub(), rest = try TimerPreset.stub()
     var timers = board(plank, rest)
     #expect(timers.reset(rest.id, at: start) == [])
     _ = try timers.start(plank.id, at: start)
@@ -252,7 +253,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testFinishedTimerRestartsFromFullDurationAndResetClearsFinished() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(seconds: 10)
+    let plank = try TimerPreset.stub(seconds: 10)
     var timers = board(plank)
     _ = try timers.start(plank.id, at: start)
     _ = timers.handleDue(at: start.advanced(by: .seconds(10)))
@@ -266,7 +267,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testEditingActiveTimerIsRefused() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(seconds: 30)
+    let plank = try TimerPreset.stub(seconds: 30)
     var timers = board(plank)
     _ = try timers.start(plank.id, at: start)
     let edited = try TimerPreset(id: plank.id, name: "Long", durationSeconds: 300, advanceAlertSeconds: nil)
@@ -275,7 +276,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testPauseCommandCannotPauseAnotherTimer() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(), rest = TimerPreset.stub()
+    let plank = try TimerPreset.stub(), rest = try TimerPreset.stub()
     var timers = board(plank, rest)
     _ = try timers.toggle(plank.id, at: start)
     #expect(throws: TimerBoardError.invalidTransition(rest.id)) { try timers.pause(rest.id, at: start) }
@@ -284,7 +285,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testOtherTimerStartsAtExactDeadlineWithoutPriorDueCheck() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(seconds: 30), rest = TimerPreset.stub(seconds: 60)
+    let plank = try TimerPreset.stub(seconds: 30), rest = try TimerPreset.stub(seconds: 60)
     var timers = board(plank, rest)
     _ = try timers.start(plank.id, at: start)
     let deadline = start.advanced(by: .seconds(30))
@@ -294,7 +295,9 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
     let effects = try timers.toggle(rest.id, at: deadline)
     #expect(effects == [
         .alertDue(presetID: plank.id, run: 1, kind: .expiry, lateness: .zero),
-        .scheduleAlerts(presetID: rest.id, alerts: [ScheduledAlert(presetID: rest.id, run: 2, kind: .expiry, fireAt: deadline.advanced(by: .seconds(60)))])
+        .scheduleAlerts(presetID: rest.id, alerts: [
+            ScheduledAlert(presetID: rest.id, run: 2, kind: .expiry, fireAt: deadline.advanced(by: .seconds(60)))
+        ])
     ])
     #expect(timers.status(of: plank.id) == .finished)
     #expect(timers.activePresetID == rest.id)
@@ -302,7 +305,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testAlertFromResetOrRestartedRunIsObsolete() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(seconds: 30, advance: 10)
+    let plank = try TimerPreset.stub(seconds: 30, advance: 10)
     var timers = board(plank)
     _ = try timers.start(plank.id, at: start)
     #expect(timers.isCurrent(presetID: plank.id, run: 1, kind: .advance(seconds: 10)))
@@ -322,7 +325,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 
 @Test func testPauseTapJustAfterPreAlertMomentStillPauses() throws {
     let start = ContinuousClock.now
-    let plank = TimerPreset.stub(seconds: 60, advance: 10)
+    let plank = try TimerPreset.stub(seconds: 60, advance: 10)
     var timers = board(plank)
     _ = try timers.start(plank.id, at: start)
     let tap = start.advanced(by: .milliseconds(50_010))
@@ -334,7 +337,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 }
 
 @Test func alwaysOnFramesEndOnTheDeadlineAndShowTheFinishedTimer() throws {
-    let timer = TimerPreset.stub(seconds: 75)
+    let timer = try TimerPreset.stub(seconds: 75)
     let start = ContinuousClock.now
     // A realistic wall time makes Date arithmetic round, as on the watch.
     let wallStart = Date(timeIntervalSinceReferenceDate: 787_000_000.123_456)
@@ -360,7 +363,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 }
 
 @Test func frameJustBeforeTheWallDeadlineStillCountsDown() throws {
-    let timer = TimerPreset.stub(seconds: 5)
+    let timer = try TimerPreset.stub(seconds: 5)
     let start = ContinuousClock.now
     var timers = board(timer)
     _ = try timers.start(timer.id, at: start)
@@ -375,7 +378,7 @@ private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets
 }
 
 @Test func finishedCardRestartsBeforeTheDueCheckRuns() throws {
-    let timer = TimerPreset.stub(seconds: 20, advance: 5)
+    let timer = try TimerPreset.stub(seconds: 20, advance: 5)
     let start = ContinuousClock.now
     var timers = board(timer)
     _ = try timers.start(timer.id, at: start)

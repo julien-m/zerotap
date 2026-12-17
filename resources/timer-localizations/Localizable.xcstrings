@@ -272,6 +272,27 @@
         "fr" : { "stringUnit" : { "state" : "translated", "value" : "Terminé · prêt" } }
       }
     },
+    "watch.alert.advance %@" : {
+      "comment" : "Watch notification body. The argument is the configured lead time, such as 10 s.",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ left" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Plus que %@" } }
+      }
+    },
+    "watch.alert.finished" : {
+      "comment" : "Watch notification body when a countdown ends.",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Finished" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Terminé" } }
+      }
+    },
+    "watch.announce.advance %@ %@" : {
+      "comment" : "VoiceOver announcement on the watch. Arguments: timer name, then lead time.",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$@: %2$@ left" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ : plus que %2$@" } }
+      }
+    },
     "timer.remaining.minutes %lld" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "%lld min" } },

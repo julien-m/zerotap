@@ -56,10 +56,11 @@ final class TimerStore {
     @ObservationIgnored private var alertDismissalTask: Task<Void, Never>?
     @ObservationIgnored private var isForeground = false
     /// Alerts already played in-app, so a late system notification cannot replay one.
-    @ObservationIgnored private var playedAlerts: Set<String> = []
+    @ObservationIgnored private var playedAlerts = PlayedAlertLedger()
     @ObservationIgnored private let logger = Logger(subsystem: "app.zerotap", category: "timers")
 
-    init(presetStore: any TimerPresetStoring, alertScheduler: (any TimerAlertScheduling)? = nil, feedback: any TimerAlertFeedback) {
+    init(presetStore: any TimerPresetStoring, alertScheduler: (any TimerAlertScheduling)? = nil,
+         feedback: any TimerAlertFeedback) {
         self.presetStore = presetStore
         self.alertScheduler = alertScheduler
         self.feedback = feedback
@@ -93,7 +94,8 @@ final class TimerStore {
         do {
             apply(try board.toggle(id, at: .now))
         } catch {
-            logger.notice("event=timer_command_refused command=toggle error=\(String(describing: error), privacy: .public)")
+            let reason = String(describing: error)
+            logger.notice("event=timer_command_refused command=toggle error=\(reason, privacy: .public)")
         }
     }
 
@@ -157,7 +159,8 @@ final class TimerStore {
             apply(try board.delete(id))
             presetStore.save(board.presets)
         } catch {
-            logger.notice("event=timer_command_refused command=delete error=\(String(describing: error), privacy: .public)")
+            let reason = String(describing: error)
+            logger.notice("event=timer_command_refused command=delete error=\(reason, privacy: .public)")
         }
     }
 
@@ -177,22 +180,17 @@ final class TimerStore {
     func presentSystemAlert(presetID: UUID, run: Int, kind: TimerAlertKind) -> Bool {
         processDue()
         guard board.isCurrent(presetID: presetID, run: run, kind: kind) else { return true }
-        return isForeground || playedAlerts.contains(alertKey(presetID: presetID, run: run, kind: kind))
+        return isForeground || playedAlerts.contains(presetID: presetID, run: run, kind: kind)
     }
 
     private func playOnce(presetID: UUID, run: Int, kind: TimerAlertKind) {
-        let key = alertKey(presetID: presetID, run: run, kind: kind)
-        guard board.isCurrent(presetID: presetID, run: run, kind: kind) else { return }
-        guard playedAlerts.insert(key).inserted else { return }
+        guard board.isCurrent(presetID: presetID, run: run, kind: kind),
+              playedAlerts.record(presetID: presetID, run: run, kind: kind, on: board) else { return }
         showAlert(presetID: presetID, kind: kind)
         feedback.play(kind, timerName: board.preset(presetID)?.name ?? "") { [weak self] in
             guard let self, self.isForeground else { return false }
             return self.board.isCurrent(presetID: presetID, run: run, kind: kind)
         }
-    }
-
-    private func alertKey(presetID: UUID, run: Int, kind: TimerAlertKind) -> String {
-        "\(presetID.uuidString).\(run).\(kind == .expiry ? "expiry" : "advance")"
     }
 
     private func showAlert(presetID: UUID, kind: TimerAlertKind) {
@@ -221,7 +219,10 @@ final class TimerStore {
     }
 
     private func apply(_ effects: [TimerEffect]) {
-        if !effects.isEmpty { saveSession() }
+        if !effects.isEmpty {
+            saveSession()
+            playedAlerts.prune(keepingCurrentOn: board)
+        }
         for effect in effects {
             switch effect {
             case .scheduleAlerts(let presetID, let alerts):

@@ -22,6 +22,10 @@ struct PhoneHomeView: View {
     @State private var chronoIsAboveViewport = false
     @State private var editor: PhoneTimerEditorTarget?
 
+    private var liveTiming: PhoneLiveTiming {
+        PhoneLiveTiming(board: store.board, stopwatch: store.stopwatch, isForeground: scenePhase == .active)
+    }
+
     var body: some View {
         ScrollViewReader { scroll in
             ScrollView {
@@ -71,8 +75,7 @@ struct PhoneHomeView: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             store.setForeground(phase == .active)
         }
-        .onChange(of: PhoneLiveTiming(board: store.board, stopwatch: store.stopwatch, isForeground: scenePhase == .active),
-                  initial: true) { _, timing in
+        .onChange(of: liveTiming, initial: true) { _, timing in
             PhoneLiveActivity.shared.update(timing)
         }
         .sheet(item: $editor) { target in

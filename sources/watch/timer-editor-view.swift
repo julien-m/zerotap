@@ -73,7 +73,8 @@ struct TimerEditorView: View {
             case .duration:
                 MinuteSecondPicker(title: "Durée", minutes: $minutes, seconds: $seconds, identifier: "editor-duration")
             case .advance:
-                MinuteSecondPicker(title: "Avant la fin", minutes: $advanceMinutes, seconds: $advanceSeconds, identifier: "editor-advance")
+                MinuteSecondPicker(title: "Avant la fin", minutes: $advanceMinutes, seconds: $advanceSeconds,
+                                   identifier: "editor-advance")
             }
         }
     }
@@ -86,7 +87,7 @@ struct TimerEditorView: View {
     }
 
     private var durationSection: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
+        VStack(alignment: .leading, spacing: Spacing.xsmall) {
             ValueRow(title: "Durée", value: minutes * 60 + seconds, identifier: "editor-duration-row") {
                 pickerField = .duration
             }
@@ -97,11 +98,12 @@ struct TimerEditorView: View {
     }
 
     private var advanceSection: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
+        VStack(alignment: .leading, spacing: Spacing.xsmall) {
             Toggle("Préalerte par vibration", isOn: $isAdvanceEnabled)
                 .accessibilityIdentifier("editor-advance-toggle")
             if isAdvanceEnabled {
-                ValueRow(title: "Avant la fin", value: advanceMinutes * 60 + advanceSeconds, identifier: "editor-advance-row") {
+                ValueRow(title: "Avant la fin", value: advanceMinutes * 60 + advanceSeconds,
+                         identifier: "editor-advance-row") {
                     pickerField = .advance
                 }
                 if case .failure(.advanceOutOfRange) = candidate {
@@ -117,7 +119,7 @@ struct TimerEditorView: View {
     }
 
     private var actionsSection: some View {
-        VStack(spacing: Spacing.sm) {
+        VStack(spacing: Spacing.small) {
             if case .failure(.emptyName) = candidate {
                 validationText("Donnez un nom au minuteur.")
             }
@@ -184,10 +186,10 @@ private struct ValueRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Spacing.sm) {
+            HStack(spacing: Spacing.small) {
                 Text(title)
                     .foregroundStyle(WatchTheme.secondaryText)
-                Spacer(minLength: Spacing.xs)
+                Spacer(minLength: Spacing.xsmall)
                 Text(TimerPreset.shortDuration(seconds: value))
                     .monospacedDigit()
                     .fontWeight(.semibold)
@@ -197,7 +199,7 @@ private struct ValueRow: View {
                     .accessibilityHidden(true)
             }
             .font(.footnote)
-            .padding(.horizontal, Spacing.md)
+            .padding(.horizontal, Spacing.medium)
             .frame(maxWidth: .infinity, minHeight: WatchTheme.minimumTarget)
             .background(WatchTheme.surface, in: RoundedRectangle(cornerRadius: WatchTheme.cardRadius))
             .contentShape(Rectangle())
@@ -221,8 +223,8 @@ private struct MinuteSecondPicker: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: Spacing.sm) {
-            HStack(alignment: .center, spacing: Spacing.xs) {
+        VStack(spacing: Spacing.small) {
+            HStack(alignment: .center, spacing: Spacing.xsmall) {
                 Picker("min", selection: $minutes) {
                     ForEach(0..<100, id: \.self) { Text(String(format: "%02d", $0)).monospacedDigit().tag($0) }
                 }

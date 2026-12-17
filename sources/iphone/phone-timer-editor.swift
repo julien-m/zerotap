@@ -35,7 +35,8 @@ struct PhoneTimerEditor: View {
         let duration = existing?.durationSeconds ?? Self.defaultDuration
         let lead = existing?.advanceAlertSeconds ?? min(Self.defaultLead, max(duration - 1, 1))
         _draftID = State(initialValue: existing?.id ?? UUID())
-        _name = State(initialValue: existing?.name ?? String(localized: "phone.editor.default_name \(store.presets.count + 1)"))
+        let defaultName = String(localized: "phone.editor.default_name \(store.presets.count + 1)")
+        _name = State(initialValue: existing?.name ?? defaultName)
         _minutes = State(initialValue: duration / 60)
         _seconds = State(initialValue: duration % 60)
         _preAlertEnabled = State(initialValue: existing?.advanceAlertSeconds != nil)

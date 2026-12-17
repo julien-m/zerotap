@@ -57,17 +57,7 @@ struct PhoneTimerCard: View {
             .padding(.vertical, 12)
             .frame(minHeight: 109)
 
-            GeometryReader { proxy in
-                let components = remaining.components
-                let secondsLeft = Double(components.seconds) + Double(components.attoseconds) / 1e18
-                let progress = min(max(1 - secondsLeft / Double(preset.durationSeconds), 0), 1)
-                ZStack(alignment: .leading) {
-                    PhoneTheme.progressTrack
-                    PhoneTheme.accent.frame(width: proxy.size.width * progress)
-                }
-            }
-            .frame(height: 3)
-            .accessibilityHidden(true)
+            progressBar(remaining: remaining)
         }
         .buttonStyle(.plain)
         .background {
@@ -81,6 +71,20 @@ struct PhoneTimerCard: View {
                     .allowsHitTesting(false)
             }
         }
+    }
+
+    private func progressBar(remaining: Duration) -> some View {
+        GeometryReader { proxy in
+            let components = remaining.components
+            let secondsLeft = Double(components.seconds) + Double(components.attoseconds) / 1e18
+            let progress = min(max(1 - secondsLeft / Double(preset.durationSeconds), 0), 1)
+            ZStack(alignment: .leading) {
+                PhoneTheme.progressTrack
+                PhoneTheme.accent.frame(width: proxy.size.width * progress)
+            }
+        }
+        .frame(height: 3)
+        .accessibilityHidden(true)
     }
 
     private func readout(_ countdown: String, status: TimerStatus, alert: TimerAlertKind?) -> some View {

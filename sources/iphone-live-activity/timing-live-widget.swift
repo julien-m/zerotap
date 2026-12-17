@@ -91,7 +91,7 @@ private enum Presentation {
         case .stopwatch(let start):
             self = .stopwatch(start)
         case .countdown(let name, let interval, let stopwatchStart):
-            if (context.isStale || Date.now >= interval.upperBound), let stopwatchStart {
+            if context.isStale || Date.now >= interval.upperBound, let stopwatchStart {
                 self = .stopwatch(stopwatchStart)
             } else {
                 self = .countdown(nil, name, interval)

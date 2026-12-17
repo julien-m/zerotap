@@ -2,18 +2,21 @@ import ActivityKit
 import Foundation
 import os
 
+/// The countdown shown by the Live Activity.
+struct PhoneLiveCountdown: Equatable {
+    enum Phase: Equatable {
+        case running(until: ContinuousClock.Instant)
+        case paused(seconds: Int)
+    }
+
+    let id: UUID
+    let name: String
+    let phase: Phase
+}
+
 /// A snapshot of running clocks. Using monotonic instants keeps repeated view evaluations equal.
 struct PhoneLiveTiming: Equatable {
-    struct Countdown: Equatable {
-        enum Phase: Equatable {
-            case running(until: ContinuousClock.Instant)
-            case paused(seconds: Int)
-        }
-
-        let id: UUID
-        let name: String
-        let phase: Phase
-    }
+    typealias Countdown = PhoneLiveCountdown
 
     let countdown: Countdown?
     let finishedCountdown: TimerPreset?
@@ -27,7 +30,8 @@ struct PhoneLiveTiming: Equatable {
             case .running(let end):
                 countdown = Countdown(id: id, name: preset.name, phase: .running(until: end))
             case .paused(let remaining):
-                countdown = Countdown(id: id, name: preset.name, phase: .paused(seconds: Int(ceil(Self.seconds(remaining)))))
+                let seconds = Int(ceil(Self.seconds(remaining)))
+                countdown = Countdown(id: id, name: preset.name, phase: .paused(seconds: seconds))
             case .ready, .finished:
                 countdown = nil
             }
@@ -58,16 +62,22 @@ struct PhoneLiveTiming: Equatable {
                     staleDate: end
                 )
             case .paused(let seconds):
-                return ActivityContent(state: .pausedCountdown(id: countdown.id, name: countdown.name, seconds: seconds),
-                                       staleDate: nil)
+                return ActivityContent(
+                    state: .pausedCountdown(id: countdown.id, name: countdown.name, seconds: seconds),
+                    staleDate: nil
+                )
             case .running:
                 if countdown.id == displayedCountdownID {
-                    return ActivityContent(state: .finishedCountdown(id: countdown.id, name: countdown.name), staleDate: nil)
+                    return ActivityContent(state: .finishedCountdown(id: countdown.id, name: countdown.name),
+                                           staleDate: nil)
                 }
             }
         }
         if let finishedCountdown, finishedCountdown.id == displayedCountdownID {
-            return ActivityContent(state: .finishedCountdown(id: finishedCountdown.id, name: finishedCountdown.name), staleDate: nil)
+            return ActivityContent(
+                state: .finishedCountdown(id: finishedCountdown.id, name: finishedCountdown.name),
+                staleDate: nil
+            )
         }
         if let stopwatchDate { return ActivityContent(state: .stopwatch(start: stopwatchDate), staleDate: nil) }
         return pausedStopwatchSeconds.map { ActivityContent(state: .pausedStopwatch(seconds: $0), staleDate: nil) }
@@ -108,7 +118,8 @@ final class PhoneLiveActivity {
         let activities = Activity<TimingActivityAttributes>.activities
         let activity = activities.first
         guard ActivityAuthorizationInfo().areActivitiesEnabled,
-              let content = timing.content(at: .now, wallTime: .now, displayedCountdownID: activity?.content.state.countdownID) else {
+              let content = timing.content(at: .now, wallTime: .now,
+                                           displayedCountdownID: activity?.content.state.countdownID) else {
             for activity in activities {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }

@@ -45,7 +45,7 @@ struct WatchHomeView: View {
                             geometry.frame(in: .scrollView).maxY
                         } action: { maxY in
                             if isChronoScrolledAway {
-                                if maxY > Spacing.base + Spacing.xs { isChronoScrolledAway = false }
+                                if maxY > Spacing.base + Spacing.xsmall { isChronoScrolledAway = false }
                             } else if maxY < Spacing.base {
                                 isChronoScrolledAway = true
                             }
@@ -58,8 +58,8 @@ struct WatchHomeView: View {
                         )
                         .id(Self.timersAnchor)
                     }
-                    .padding(.horizontal, Spacing.xs)
-                    .padding(.bottom, Spacing.sm)
+                    .padding(.horizontal, Spacing.xsmall)
+                    .padding(.bottom, Spacing.small)
                 }
                 .accessibilityIdentifier("home-scroll")
                 .onChange(of: widgetRequest) { _, _ in
@@ -114,7 +114,7 @@ private struct ChronoSection: View {
     let onToggle: () -> Void
 
     var body: some View {
-        VStack(spacing: Spacing.xs) {
+        VStack(spacing: Spacing.xsmall) {
             Text("Chrono")
                 .font(.footnote)
                 .foregroundStyle(WatchTheme.secondaryText)
@@ -141,7 +141,7 @@ private struct ChronoSection: View {
                 .accessibilityValue(isLuminanceReduced ? parts.main : "\(parts.main),\(parts.fraction)")
                 .accessibilityIdentifier("chrono-elapsed")
             }
-            HStack(spacing: Spacing.sm) {
+            HStack(spacing: Spacing.small) {
                 Button {
                     onToggle()
                 } label: {
@@ -216,13 +216,13 @@ private struct TimersSection: View {
     let onAdd: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            HStack(spacing: Spacing.sm) {
+        VStack(alignment: .leading, spacing: Spacing.small) {
+            HStack(spacing: Spacing.small) {
                 Text("Minuteurs").font(.headline)
                 Text("\(store.presets.count)")
                     .font(.caption2.weight(.semibold))
                     .monospacedDigit()
-                    .padding(.horizontal, Spacing.sm)
+                    .padding(.horizontal, Spacing.small)
                     .padding(.vertical, Spacing.xxs)
                     .background(WatchTheme.control, in: Capsule())
                     .accessibilityLabel("\(store.presets.count) minuteurs")

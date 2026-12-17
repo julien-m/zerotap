@@ -16,12 +16,18 @@ func testAdvanceStrictlyInsideDurationIsAcceptedWithoutSixtySecondCap(input: (In
 }
 
 @Test func testNameAndDurationBoundsAreValidated() {
-    #expect(throws: TimerPresetError.emptyName) { try TimerPreset(name: "  ", durationSeconds: 10, advanceAlertSeconds: nil) }
+    #expect(throws: TimerPresetError.emptyName) {
+        try TimerPreset(name: "  ", durationSeconds: 10, advanceAlertSeconds: nil)
+    }
     #expect(throws: TimerPresetError.nameTooLong(maximum: 32)) {
         try TimerPreset(name: String(repeating: "a", count: 33), durationSeconds: 10, advanceAlertSeconds: nil)
     }
-    #expect(throws: TimerPresetError.durationOutOfRange(seconds: 0)) { try TimerPreset(name: "a", durationSeconds: 0, advanceAlertSeconds: nil) }
-    #expect(throws: TimerPresetError.durationOutOfRange(seconds: 6_000)) { try TimerPreset(name: "a", durationSeconds: 6_000, advanceAlertSeconds: nil) }
+    #expect(throws: TimerPresetError.durationOutOfRange(seconds: 0)) {
+        try TimerPreset(name: "a", durationSeconds: 0, advanceAlertSeconds: nil)
+    }
+    #expect(throws: TimerPresetError.durationOutOfRange(seconds: 6_000)) {
+        try TimerPreset(name: "a", durationSeconds: 6_000, advanceAlertSeconds: nil)
+    }
 }
 
 @Test func testStoredPresetRoundTripsAndInvalidStoredDataIsRejected() throws {
@@ -29,7 +35,8 @@ func testAdvanceStrictlyInsideDurationIsAcceptedWithoutSixtySecondCap(input: (In
     let data = try JSONEncoder().encode([preset])
     #expect(try JSONDecoder().decode([TimerPreset].self, from: data) == [preset])
     #expect(preset.name == "Récupération")
-    let corrupt = Data(#"[{"id":"\#(preset.id.uuidString)","name":"x","durationSeconds":30,"advanceAlertSeconds":30}]"#.utf8)
+    let fields = #""name":"x","durationSeconds":30,"advanceAlertSeconds":30"#
+    let corrupt = Data(#"[{"id":"\#(preset.id.uuidString)",\#(fields)}]"#.utf8)
     #expect(throws: TimerPresetError.self) { try JSONDecoder().decode([TimerPreset].self, from: corrupt) }
 }
 
@@ -49,13 +56,19 @@ func testShortDurationText(input: (Int, String)) {
     #expect(TimerPreset.shortDuration(seconds: input.0) == input.1)
 }
 
+struct DisplayPartsCase: Sendable {
+    let elapsed: Duration
+    let main: String
+    let fraction: String
+}
+
 @Test(arguments: [
-    (Duration.milliseconds(58_429), "00:58", "42"),
-    (.milliseconds(3_725_060), "1:02:05", "06"),
-    (.zero, "00:00", "00")
+    DisplayPartsCase(elapsed: .milliseconds(58_429), main: "00:58", fraction: "42"),
+    DisplayPartsCase(elapsed: .milliseconds(3_725_060), main: "1:02:05", fraction: "06"),
+    DisplayPartsCase(elapsed: .zero, main: "00:00", fraction: "00")
 ])
-func testStopwatchPartsKeepStableMainDigitsAndSecondaryFraction(input: (Duration, String, String)) {
-    let parts = Stopwatch.displayParts(input.0)
-    #expect(parts.main == input.1)
-    #expect(parts.fraction == input.2)
+func testStopwatchPartsKeepStableMainDigitsAndSecondaryFraction(input: DisplayPartsCase) {
+    let parts = Stopwatch.displayParts(input.elapsed)
+    #expect(parts.main == input.main)
+    #expect(parts.fraction == input.fraction)
 }

@@ -45,10 +45,10 @@ struct TimerCard: View {
         let running = isRunning(status)
         let active = isActive(status)
         let outline = RoundedRectangle(cornerRadius: WatchTheme.cardRadius)
-        return VStack(alignment: .leading, spacing: Spacing.xs) {
-            HStack(alignment: .center, spacing: Spacing.sm) {
+        return VStack(alignment: .leading, spacing: Spacing.xsmall) {
+            HStack(alignment: .center, spacing: Spacing.small) {
                 readout(status, remaining: remaining, showsSeconds: showsSeconds)
-                HStack(spacing: Spacing.xs) {
+                HStack(spacing: Spacing.xsmall) {
                     toggleButton(status)
                     resetButton(status)
                 }
@@ -66,7 +66,7 @@ struct TimerCard: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(Spacing.md)
+        .padding(Spacing.medium)
         .background {
             outline.fill(WatchTheme.surface)
             if case .advance? = alert { outline.fill(WatchTheme.advanceAlertFill) }
@@ -219,12 +219,13 @@ struct TimerCard: View {
                 .foregroundStyle(WatchTheme.accent)
                 .fontWeight(.semibold)
             case nil:
-                HStack(spacing: Spacing.xs) {
+                HStack(spacing: Spacing.xsmall) {
                     Text(statusText(status))
                         .foregroundStyle(isRunning(status) ? WatchTheme.accent : WatchTheme.secondaryText)
                         .lineLimit(2)
                     if let advance = preset.advanceAlertSeconds {
-                        Label(TimerPreset.shortDuration(seconds: advance), systemImage: "applewatch.radiowaves.left.and.right")
+                        Label(TimerPreset.shortDuration(seconds: advance),
+                              systemImage: "applewatch.radiowaves.left.and.right")
                             .foregroundStyle(WatchTheme.secondaryText)
                             .labelStyle(.titleAndIcon)
                             .lineLimit(1)

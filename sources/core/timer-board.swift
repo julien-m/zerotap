@@ -44,33 +44,31 @@ enum TimerStatus: Equatable, Sendable {
     case finished
 }
 
-/// Wall-clock frames for a countdown drawn by a timeline that watchOS may render ahead of the app,
-/// such as the Always On display while ZeroTap is suspended.
-enum CountdownFrames {
-    /// Frames land just after each whole second, so rounding the remaining time up shows that second.
-    static let boundaryLag: TimeInterval = 0.1
-    /// Apple recommends per-second Always On updates only for the final minute of a countdown.
-    static let perSecondWindow = 60
-
-    /// Minute frames, then one frame per second in the last minute, ending exactly at the deadline.
-    static func alwaysOnDates(from now: Date, to deadline: Date) -> [Date] {
-        guard now < deadline else { return [now] }
-        let remainingSeconds = Int(ceil(deadline.timeIntervalSince(now)))
-        let minutes = stride(from: perSecondWindow * 2, to: remainingSeconds, by: perSecondWindow)
-        let lastSeconds = 1 ..< max(1, min(perSecondWindow + 1, remainingSeconds))
-        let boundaries = (Array(minutes) + Array(lastSeconds)).sorted(by: >).map {
-            deadline.addingTimeInterval(boundaryLag - Double($0))
-        }
-        return [now] + boundaries.filter { $0 > now } + [deadline]
+/// Saved state of the active slot of a `TimerBoard`, encoded in the timing session.
+struct ActiveTimerCheckpoint: Codable {
+    enum Phase: Codable {
+        case running(deadline: Date)
+        case paused(remaining: Duration)
     }
 
-    /// Monotonic instant shown by a frame. From the wall deadline on it is exactly the end, so the
-    /// last frame reads as finished instead of a rounding remainder displayed as one second.
-    static func instant(for date: Date, deadline: Date, endsAt: ContinuousClock.Instant) -> ContinuousClock.Instant {
-        let ahead = deadline.timeIntervalSince(date)
-        guard ahead > 0 else { return endsAt }
-        return endsAt.advanced(by: .seconds(-ahead))
+    let presetID: UUID
+    let run: Int
+    let phase: Phase
+    let advanceHandled: Bool
+}
+
+/// In-memory state of the active slot of a `TimerBoard`.
+private struct ActiveTimer: Sendable {
+    enum Phase: Sendable {
+        case running(endsAt: ContinuousClock.Instant)
+        case paused(remaining: Duration)
     }
+
+    let presetID: UUID
+    var run: Int
+    var phase: Phase
+    /// True once the pre-alert fired, or once its moment passed while paused.
+    var advanceHandled: Bool
 }
 
 /// Reusable countdowns sharing one active slot, independent from the stopwatch.
@@ -81,34 +79,9 @@ enum CountdownFrames {
 struct TimerBoard: Sendable {
     /// State of the one active slot plus run identifiers needed to reject obsolete alerts.
     struct Checkpoint: Codable {
-        struct Active: Codable {
-            enum Phase: Codable {
-                case running(deadline: Date)
-                case paused(remaining: Duration)
-            }
-
-            let presetID: UUID
-            let run: Int
-            let phase: Phase
-            let advanceHandled: Bool
-        }
-
-        let active: Active?
+        let active: ActiveTimerCheckpoint?
         let finished: [UUID: Int]
         let lastRun: Int
-    }
-
-    private struct ActiveTimer: Sendable {
-        enum Phase: Sendable {
-            case running(endsAt: ContinuousClock.Instant)
-            case paused(remaining: Duration)
-        }
-
-        let presetID: UUID
-        var run: Int
-        var phase: Phase
-        /// True once the pre-alert fired, or once its moment passed while paused.
-        var advanceHandled: Bool
     }
 
     private(set) var presets: [TimerPreset]
@@ -126,7 +99,9 @@ struct TimerBoard: Sendable {
         guard let checkpoint, (0 ... Int.max / 2).contains(checkpoint.lastRun) else { return }
         lastRun = checkpoint.lastRun
         let presetIDs = Set(presets.map(\.id))
-        finished = checkpoint.finished.filter { presetIDs.contains($0.key) && (1 ... max(1, lastRun)).contains($0.value) }
+        finished = checkpoint.finished.filter {
+            presetIDs.contains($0.key) && (1 ... max(1, lastRun)).contains($0.value)
+        }
         guard let state = checkpoint.active, let preset = preset(state.presetID),
               state.run > 0, state.run <= lastRun else { return }
         let phase: ActiveTimer.Phase
@@ -144,12 +119,13 @@ struct TimerBoard: Sendable {
             phase = .paused(remaining: remaining)
         }
         finished[state.presetID] = nil
-        active = ActiveTimer(presetID: state.presetID, run: state.run, phase: phase, advanceHandled: state.advanceHandled)
+        active = ActiveTimer(presetID: state.presetID, run: state.run, phase: phase,
+                             advanceHandled: state.advanceHandled)
     }
 
     func checkpoint(at now: ContinuousClock.Instant, wallTime: Date) -> Checkpoint {
-        let saved = active.map { active -> Checkpoint.Active in
-            let phase: Checkpoint.Active.Phase
+        let saved = active.map { active -> ActiveTimerCheckpoint in
+            let phase: ActiveTimerCheckpoint.Phase
             switch active.phase {
             case .running(let endsAt):
                 let remaining = now.duration(to: endsAt).components
@@ -159,7 +135,7 @@ struct TimerBoard: Sendable {
             case .paused(let remaining):
                 phase = .paused(remaining: remaining)
             }
-            return Checkpoint.Active(presetID: active.presetID, run: active.run, phase: phase,
+            return ActiveTimerCheckpoint(presetID: active.presetID, run: active.run, phase: phase,
                                      advanceHandled: active.advanceHandled)
         }
         return Checkpoint(active: saved, finished: finished, lastRun: lastRun)
@@ -339,7 +315,8 @@ struct TimerBoard: Sendable {
             }
         }
         if now >= endsAt {
-            effects.append(.alertDue(presetID: current.presetID, run: current.run, kind: .expiry, lateness: endsAt.duration(to: now)))
+            effects.append(.alertDue(presetID: current.presetID, run: current.run, kind: .expiry,
+                                     lateness: endsAt.duration(to: now)))
             finished[current.presetID] = current.run
             active = nil
         } else {
