@@ -15,7 +15,7 @@ targets:
   ZeroTap:
     type: application
     platform: iOS
-    sources: [sources/app, sources/core, sources/iphone, sources/iphone-live-activity-shared, sources/timing-intents, resources/assets.xcassets, resources/timer-localizations]
+    sources: [sources/app, sources/core, sources/iphone, sources/iphone-live-activity-shared, sources/timing-intents, resources/assets.xcassets, resources/timer-localizations, resources/timer-beep.wav]
     info:
       path: resources/ios-info.plist
       properties:

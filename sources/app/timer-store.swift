@@ -24,6 +24,7 @@ protocol TimerAlertScheduling: AnyObject {
     func reconcile(board: TimerBoard)
     func replace(presetID: UUID, name: String, alerts: [ScheduledAlert])
     func cancel(presetID: UUID)
+    func waitForPendingChanges() async
 }
 
 /// Plays in-app feedback (haptic and VoiceOver announcement) for a due alert.
@@ -131,6 +132,10 @@ final class TimerStore {
             resetStopwatch()
         default: break
         }
+    }
+
+    func waitForScheduledAlerts() async {
+        await alertScheduler?.waitForPendingChanges()
     }
 
     func save(_ preset: TimerPreset) throws {

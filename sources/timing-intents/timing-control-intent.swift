@@ -39,6 +39,7 @@ struct TimingControlIntent: AppIntent {
         #if os(iOS)
         let timing = PhoneLiveTiming(board: store.board, stopwatch: store.stopwatch, isForeground: false)
         await PhoneLiveActivity.shared.update(timing).value
+        await store.waitForScheduledAlerts()
         #endif
         #endif
         return .result()

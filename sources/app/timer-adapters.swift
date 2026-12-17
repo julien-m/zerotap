@@ -1,11 +1,12 @@
 import Foundation
 import os
 import SwiftUI
-#if os(watchOS)
 import UserNotifications
+#if os(watchOS)
 import WatchKit
 import WidgetKit
 #elseif os(iOS)
+import AudioToolbox
 import UIKit
 #endif
 
@@ -107,7 +108,6 @@ struct UserDefaultsPresetStore: TimerPresetStoring {
     #endif
 }
 
-#if os(watchOS)
 /// Schedules timer alerts as local notifications with time-interval triggers.
 ///
 /// Operations run strictly in call order, so a pause or reset issued while the permission
@@ -196,6 +196,7 @@ final class NotificationAlertScheduler: TimerAlertScheduling {
         do {
             try await center.add(request)
             scheduledRuns[identifier] = alert.run
+            logger.info("event=timer_alert_scheduled kind=\(Self.kindName(alert.kind), privacy: .public) run=\(alert.run, privacy: .public)")
         } catch {
             logger.error("event=alert_schedule_failed kind=\(Self.kindName(alert.kind), privacy: .public)")
         }
@@ -234,9 +235,23 @@ final class NotificationAlertScheduler: TimerAlertScheduling {
         }
     }
 
+    func waitForPendingChanges() async {
+        await queue?.value
+    }
+
     private static func content(name: String, run: Int, kind: TimerAlertKind) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = name
+        #if os(iOS)
+        switch kind {
+        case .advance(let seconds):
+            let time = TimerPreset.shortDuration(seconds: seconds)
+            content.body = String(localized: "timer.alert.advance \(time)")
+        case .expiry:
+            content.body = String(localized: "timer.alert.finished")
+        }
+        content.sound = UNNotificationSound(named: UNNotificationSoundName(PhoneAlertFeedback.soundFile))
+        #else
         switch kind {
         case .advance(let seconds):
             content.body = "Plus que \(TimerPreset.shortDuration(seconds: seconds))"
@@ -244,6 +259,7 @@ final class NotificationAlertScheduler: TimerAlertScheduling {
             content.body = "Terminé"
         }
         content.sound = .default
+        #endif
         content.threadIdentifier = "zerotap.timers"
         content.userInfo = ["kind": kindName(kind), "run": run]
         return content
@@ -295,6 +311,7 @@ final class TimerNotificationDelegate: NSObject, UNUserNotificationCenterDelegat
     }
 }
 
+#if os(watchOS)
 /// Plays watch haptics and posts a VoiceOver announcement for in-app alerts.
 /// The simulator accepts these calls but produces no physical vibration.
 struct DeviceAlertFeedback: TimerAlertFeedback {
@@ -317,33 +334,32 @@ struct DeviceAlertFeedback: TimerAlertFeedback {
     }
 }
 
-extension TimerStore {
-    /// Production wiring: local defaults, system notifications and device haptics.
-    static let live: TimerStore = {
-        let center = UNUserNotificationCenter.current()
-        let delegate = TimerNotificationDelegate()
-        center.delegate = delegate
-        let store = TimerStore(
-            presetStore: UserDefaultsPresetStore(),
-            alertScheduler: NotificationAlertScheduler(center: center),
-            feedback: DeviceAlertFeedback()
-        )
-        delegate.store = store
-        liveDelegate = delegate
-        return store
+#elseif os(iOS)
+/// Plays the bundled beep and haptics when ZeroTap handles an alert in the foreground.
+struct PhoneAlertFeedback: TimerAlertFeedback {
+    static let soundFile = "timer-beep.wav"
+    private static let pulseSpacing: Duration = .milliseconds(230)
+    private static let logger = Logger(subsystem: "app.zerotap", category: "phone-feedback")
+    // Keep the registered sound for the life of the app so successive alerts can reuse it.
+    private static let sound: SystemSoundID? = {
+        guard let url = Bundle.main.url(forResource: soundFile, withExtension: nil) else {
+            logger.error("event=timer_sound_missing")
+            return nil
+        }
+        var id: SystemSoundID = 0
+        let status = AudioServicesCreateSystemSoundID(url as CFURL, &id)
+        guard status == noErr else {
+            logger.error("event=timer_sound_load_failed code=\(status, privacy: .public)")
+            return nil
+        }
+        return id
     }()
 
-    /// The notification center keeps only a weak reference to its delegate.
-    @MainActor private static var liveDelegate: TimerNotificationDelegate?
-}
-#elseif os(iOS)
-/// iPhone alerts run in the foreground without sending a notification to the paired watch.
-struct PhoneAlertFeedback: TimerAlertFeedback {
-    private static let pulseSpacing: Duration = .milliseconds(230)
-
     func play(_ kind: TimerAlertKind, timerName: String, repeatWhileCurrent: @escaping @MainActor () -> Bool) {
+        if let sound = Self.sound { AudioServicesPlaySystemSoundWithCompletion(sound, nil) }
         let generator = UIImpactFeedbackGenerator(style: .heavy)
         generator.impactOccurred()
+        Self.logger.info("event=foreground_timer_feedback kind=\(NotificationAlertScheduler.kindName(kind), privacy: .public)")
         switch kind {
         case .advance(let seconds):
             let time = TimerPreset.shortDuration(seconds: seconds)
@@ -361,8 +377,29 @@ struct PhoneAlertFeedback: TimerAlertFeedback {
         }
     }
 }
+#endif
 
 extension TimerStore {
-    static let live = TimerStore(presetStore: UserDefaultsPresetStore(), feedback: PhoneAlertFeedback())
+    /// Production wiring: local defaults, system notifications and device feedback.
+    static let live: TimerStore = {
+        let center = UNUserNotificationCenter.current()
+        let delegate = TimerNotificationDelegate()
+        center.delegate = delegate
+        #if os(watchOS)
+        let feedback = DeviceAlertFeedback()
+        #else
+        let feedback = PhoneAlertFeedback()
+        #endif
+        let store = TimerStore(
+            presetStore: UserDefaultsPresetStore(),
+            alertScheduler: NotificationAlertScheduler(center: center),
+            feedback: feedback
+        )
+        delegate.store = store
+        liveDelegate = delegate
+        return store
+    }()
+
+    /// The notification center keeps only a weak reference to its delegate.
+    @MainActor private static var liveDelegate: TimerNotificationDelegate?
 }
-#endif

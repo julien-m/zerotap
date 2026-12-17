@@ -46,6 +46,7 @@
 		D9A07CE6D7B8DA69F7C42DDF /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0AE637B89621AD80530333D8 /* Localizable.xcstrings */; };
 		DB0BDA5A065329896B550516 /* timing-control-buttons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29B2AF1C7994EB8D618852F2 /* timing-control-buttons.swift */; };
 		E2C6CE5DC17BDD70698318AE /* timer-card-view.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9864E298A2BD215493DC3034 /* timer-card-view.swift */; };
+		E93D8043922D68A54E08179F /* timer-beep.wav in Resources */ = {isa = PBXBuildFile; fileRef = 45491A7DCF44B4C07DFE2908 /* timer-beep.wav */; };
 		EB4B9489CEF6E01EEAB93D13 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0AE637B89621AD80530333D8 /* Localizable.xcstrings */; };
 		F3DFBD7B5F78DB98644B4C05 /* countdown-widget-state.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19C8D2D3F09AA603713FB0C4 /* countdown-widget-state.swift */; };
 		F6EE96B89024F3634F508FD1 /* assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 53A3F94269174878F116A9B2 /* assets.xcassets */; };
@@ -120,6 +121,7 @@
 		35707339E5D9D0A33FFFFD6C /* timing-live-widget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timing-live-widget.swift"; sourceTree = "<group>"; };
 		3B342F8AB4905494457D6D71 /* timer-board.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timer-board.swift"; sourceTree = "<group>"; };
 		4436B76FDE6BD897FE9A1CEC /* timing-control-intent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "timing-control-intent.swift"; sourceTree = "<group>"; };
+		45491A7DCF44B4C07DFE2908 /* timer-beep.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "timer-beep.wav"; sourceTree = "<group>"; };
 		4D5C371478285816F046EE91 /* ZeroTapLiveActivity.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ZeroTapLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		53A3F94269174878F116A9B2 /* assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = assets.xcassets; sourceTree = "<group>"; };
 		5EAF766CE9BF1BD9E65BA92A /* stopwatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = stopwatch.swift; sourceTree = "<group>"; };
@@ -276,6 +278,7 @@
 			isa = PBXGroup;
 			children = (
 				53A3F94269174878F116A9B2 /* assets.xcassets */,
+				45491A7DCF44B4C07DFE2908 /* timer-beep.wav */,
 			);
 			path = resources;
 			sourceTree = "<group>";
@@ -424,6 +427,7 @@
 			files = (
 				EB4B9489CEF6E01EEAB93D13 /* Localizable.xcstrings in Resources */,
 				4CA063282487E05E6072F447 /* assets.xcassets in Resources */,
+				E93D8043922D68A54E08179F /* timer-beep.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
