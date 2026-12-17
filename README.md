@@ -8,8 +8,8 @@ A minimal stopwatch with reusable countdown timers for iPhone and Apple Watch. R
 - Tap the centered plus button to create a named timer, choose its duration and set an optional vibrating pre-alert. Tap a timer's readout to edit it after clearing its active run.
 - Each card has play/pause on the left and a prominent reset on the right. Reset starts a ready timer or a stopped stopwatch at zero. Resetting a running timer restarts it from the configured duration. Starting another timer resets and stops the previous one. At expiry the timer stops and returns to its configured duration.
 - The iPhone uses in-app feedback and highlights the card at pre-alert and expiry. The countdown and stopwatch recover on reopening ZeroTap.
-- Allow Live Activities to see ZeroTap on the Lock Screen and on iPhones with a Dynamic Island. The running countdown takes priority over the stopwatch. If iOS suspends ZeroTap as the countdown ends, the card can stay at `0:00` until the system refreshes it or you tap it to return to ZeroTap.
-- Pause, resume or reset the displayed timer or stopwatch from the Lock Screen card or expanded Dynamic Island. iOS may require device authentication to use the controls.
+- Allow Live Activities to see ZeroTap on the Lock Screen and on iPhones with a Dynamic Island. The countdown takes priority over the stopwatch. At `0:00`, the card keeps Reset attached to the finished timer so you can run it again while the stopwatch keeps its own time.
+- Pause, resume or reset the displayed timer or stopwatch from the Lock Screen card or expanded Dynamic Island. Reset on a countdown card starts a fresh run from the configured duration. iOS may require device authentication to use the controls.
 
 ## Apple Watch: stopwatch and timers
 

@@ -53,7 +53,8 @@ struct TimingLiveWidget: Widget {
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, alignment: .leading)
             if presentation.hasControls {
-                TimingControlButtons(timerID: presentation.timerID, isPaused: presentation.isPaused)
+                TimingControlButtons(timerID: presentation.timerID, isPaused: presentation.isPaused,
+                                     canToggle: presentation.canToggle)
             }
         }
     }
@@ -61,12 +62,14 @@ struct TimingLiveWidget: Widget {
     private func digits(_ presentation: Presentation, font: Font) -> some View {
         Group {
             switch presentation {
-            case .countdown(_, _, let interval, _):
+            case .countdown(_, _, let interval):
                 Text(timerInterval: interval, countsDown: true, showsHours: false)
             case .stopwatch(let start):
                 Text(start, style: .timer)
             case .pausedStopwatch(let seconds), .pausedCountdown(_, _, let seconds):
                 Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+            case .finishedCountdown:
+                Text(Duration.zero.formatted(.time(pattern: .minuteSecond)))
             }
         }
         .font(font)
@@ -78,7 +81,8 @@ struct TimingLiveWidget: Widget {
 
 private enum Presentation {
     case stopwatch(Date)
-    case countdown(UUID?, String, ClosedRange<Date>, hasControls: Bool)
+    case countdown(UUID?, String, ClosedRange<Date>)
+    case finishedCountdown(UUID, String)
     case pausedStopwatch(Int)
     case pausedCountdown(UUID, String, Int)
 
@@ -87,56 +91,59 @@ private enum Presentation {
         case .stopwatch(let start):
             self = .stopwatch(start)
         case .countdown(let name, let interval, let stopwatchStart):
-            self = Self.countdown(id: nil, name: name, interval: interval,
-                                  stopwatchStart: stopwatchStart, isStale: context.isStale)
-        case .controlledCountdown(let id, let name, let interval, let stopwatchStart):
-            self = Self.countdown(id: id, name: name, interval: interval,
-                                  stopwatchStart: stopwatchStart, isStale: context.isStale)
+            if (context.isStale || Date.now >= interval.upperBound), let stopwatchStart {
+                self = .stopwatch(stopwatchStart)
+            } else {
+                self = .countdown(nil, name, interval)
+            }
+        case .controlledCountdown(let id, let name, let interval, _):
+            self = context.isStale || Date.now >= interval.upperBound
+                ? .finishedCountdown(id, name) : .countdown(id, name, interval)
         case .pausedStopwatch(let seconds):
             self = .pausedStopwatch(seconds)
         case .pausedCountdown(let id, let name, let seconds):
             self = .pausedCountdown(id, name, seconds)
+        case .finishedCountdown(let id, let name):
+            self = .finishedCountdown(id, name)
         }
-    }
-
-    private static func countdown(id: UUID?, name: String, interval: ClosedRange<Date>,
-                                  stopwatchStart: Date?, isStale: Bool) -> Self {
-        let expired = isStale || Date.now >= interval.upperBound
-        if expired, let stopwatchStart { return .stopwatch(stopwatchStart) }
-        return .countdown(id, name, interval, hasControls: id != nil && !expired)
     }
 
     var timerID: UUID? {
         switch self {
-        case .countdown(let id, _, _, _): id
-        case .pausedCountdown(let id, _, _): id
+        case .countdown(let id, _, _): id
+        case .pausedCountdown(let id, _, _), .finishedCountdown(let id, _): id
         case .stopwatch, .pausedStopwatch: nil
         }
     }
 
     var hasControls: Bool {
-        if case .countdown(_, _, _, let hasControls) = self { return hasControls }
+        if case .countdown(let id, _, _) = self { return id != nil }
+        return true
+    }
+
+    var canToggle: Bool {
+        if case .finishedCountdown = self { return false }
         return true
     }
 
     var isPaused: Bool {
         switch self {
         case .pausedCountdown, .pausedStopwatch: true
-        case .stopwatch, .countdown: false
+        case .stopwatch, .countdown, .finishedCountdown: false
         }
     }
 
     var symbol: String {
         switch self {
         case .stopwatch, .pausedStopwatch: "stopwatch"
-        case .countdown, .pausedCountdown: "timer"
+        case .countdown, .pausedCountdown, .finishedCountdown: "timer"
         }
     }
 
     var title: String {
         switch self {
         case .stopwatch, .pausedStopwatch: String(localized: "phone.chrono")
-        case .countdown(_, let name, _, _), .pausedCountdown(_, let name, _): name
+        case .countdown(_, let name, _), .pausedCountdown(_, let name, _), .finishedCountdown(_, let name): name
         }
     }
 }

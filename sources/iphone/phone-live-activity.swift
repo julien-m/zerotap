@@ -16,6 +16,7 @@ struct PhoneLiveTiming: Equatable {
     }
 
     let countdown: Countdown?
+    let finishedCountdown: TimerPreset?
     let stopwatchStart: ContinuousClock.Instant?
     let pausedStopwatchSeconds: Int?
     let isForeground: Bool
@@ -33,6 +34,7 @@ struct PhoneLiveTiming: Equatable {
         } else {
             countdown = nil
         }
+        finishedCountdown = board.lastFinishedPreset
         stopwatchStart = stopwatch.runningOrigin
         if stopwatch.isPaused {
             pausedStopwatchSeconds = Int(stopwatch.elapsed().components.seconds)
@@ -43,7 +45,8 @@ struct PhoneLiveTiming: Equatable {
     }
 
     /// The system draws elapsed/remaining time from these dates while the app is suspended.
-    func content(at now: ContinuousClock.Instant, wallTime: Date) -> ActivityContent<TimingActivityAttributes.ContentState>? {
+    func content(at now: ContinuousClock.Instant, wallTime: Date,
+                 displayedCountdownID: UUID?) -> ActivityContent<TimingActivityAttributes.ContentState>? {
         let stopwatchDate = stopwatchStart.map { wallTime.addingTimeInterval(Self.seconds(now.duration(to: $0))) }
         if let countdown {
             switch countdown.phase {
@@ -57,8 +60,14 @@ struct PhoneLiveTiming: Equatable {
             case .paused(let seconds):
                 return ActivityContent(state: .pausedCountdown(id: countdown.id, name: countdown.name, seconds: seconds),
                                        staleDate: nil)
-            case .running: break
+            case .running:
+                if countdown.id == displayedCountdownID {
+                    return ActivityContent(state: .finishedCountdown(id: countdown.id, name: countdown.name), staleDate: nil)
+                }
             }
+        }
+        if let finishedCountdown, finishedCountdown.id == displayedCountdownID {
+            return ActivityContent(state: .finishedCountdown(id: finishedCountdown.id, name: finishedCountdown.name), staleDate: nil)
         }
         if let stopwatchDate { return ActivityContent(state: .stopwatch(start: stopwatchDate), staleDate: nil) }
         return pausedStopwatchSeconds.map { ActivityContent(state: .pausedStopwatch(seconds: $0), staleDate: nil) }
@@ -97,15 +106,16 @@ final class PhoneLiveActivity {
 
     private func apply(_ timing: PhoneLiveTiming) async {
         let activities = Activity<TimingActivityAttributes>.activities
+        let activity = activities.first
         guard ActivityAuthorizationInfo().areActivitiesEnabled,
-              let content = timing.content(at: .now, wallTime: .now) else {
+              let content = timing.content(at: .now, wallTime: .now, displayedCountdownID: activity?.content.state.countdownID) else {
             for activity in activities {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }
             return
         }
 
-        if let activity = activities.first {
+        if let activity {
             if activity.content.state != content.state {
                 await activity.update(content)
             }

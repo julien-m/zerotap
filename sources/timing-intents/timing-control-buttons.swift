@@ -5,6 +5,7 @@ import SwiftUI
 struct TimingControlButtons: View {
     let timerID: UUID?
     let isPaused: Bool
+    var canToggle = true
 
     #if os(watchOS)
     private let size: CGFloat = 32
@@ -18,8 +19,10 @@ struct TimingControlButtons: View {
 
     var body: some View {
         HStack(spacing: spacing) {
-            button(isPaused ? .resume : .pause, symbol: isPaused ? "play.fill" : "pause.fill",
-                   label: isPaused ? "phone.resume" : "phone.pause")
+            if canToggle {
+                button(isPaused ? .resume : .pause, symbol: isPaused ? "play.fill" : "pause.fill",
+                       label: isPaused ? "phone.resume" : "phone.pause")
+            }
             button(.reset, symbol: "arrow.counterclockwise", label: "timing.control.reset")
         }
     }

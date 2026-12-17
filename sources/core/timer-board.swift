@@ -138,6 +138,12 @@ struct TimerBoard: Sendable {
 
     var activePresetID: UUID? { active?.presetID }
 
+    /// Once the slot is free, only the last run may be restarted from its card.
+    var lastFinishedPreset: TimerPreset? {
+        guard active == nil, let id = finished.first(where: { $0.value == lastRun })?.key else { return nil }
+        return preset(id)
+    }
+
     func preset(_ id: UUID) -> TimerPreset? {
         presets.first { $0.id == id }
     }
@@ -271,6 +277,11 @@ struct TimerBoard: Sendable {
             return [beginRun(for: preset, at: now)]
         }
         return stopAndClear(id)
+    }
+
+    mutating func restartFromCard(_ id: UUID, at now: ContinuousClock.Instant) -> [TimerEffect] {
+        guard activePresetID == id || lastFinishedPreset?.id == id, let preset = preset(id) else { return [] }
+        return [beginRun(for: preset, at: now)]
     }
 
     /// Clears the countdown and its alerts without starting a new run.

@@ -105,9 +105,15 @@ final class TimerStore {
         }
     }
 
-    /// Applies a card command only to the same timer and phase that the card represented.
+    /// Applies a card command only to the timer represented by the card.
     func perform(_ command: TimingControl, forTimer id: UUID) {
         let now = ContinuousClock.now
+        #if !os(watchOS)
+        if command == .reset {
+            apply(board.restartFromCard(id, at: now))
+            return
+        }
+        #endif
         guard board.activePresetID == id else { return }
         switch (command, board.status(of: id, at: now)) {
         case (.pause, .running), (.resume, .paused): toggle(id)

@@ -11,6 +11,27 @@ private extension TimerPreset {
 
 private func board(_ presets: TimerPreset...) -> TimerBoard { TimerBoard(presets: presets) }
 
+@Test func finishedCardRestartsItsTimerAndCannotReplaceANewerOne() throws {
+    let timer = TimerPreset.stub(seconds: 15, advance: 10)
+    let other = TimerPreset.stub()
+    let start = ContinuousClock.now
+    var timers = board(timer, other)
+    _ = try timers.start(timer.id, at: start)
+    let end = start.advanced(by: timer.duration)
+    _ = timers.handleDue(at: end)
+
+    #expect(timers.lastFinishedPreset?.id == timer.id)
+    _ = timers.restartFromCard(timer.id, at: end)
+    let repeatedReset = end.advanced(by: .seconds(2))
+    _ = timers.restartFromCard(timer.id, at: repeatedReset)
+    #expect(timers.remaining(of: timer.id, at: repeatedReset) == timer.duration)
+    #expect(timers.pendingAlerts().map(\.kind) == [.advance(seconds: 10), .expiry])
+
+    _ = try timers.start(other.id, at: repeatedReset)
+    #expect(timers.restartFromCard(timer.id, at: repeatedReset).isEmpty)
+    #expect(timers.activePresetID == other.id)
+}
+
 @Test func activeCountdownSurvivesProcessRelaunch() throws {
     let start = ContinuousClock.now
     let wallStart = Date(timeIntervalSinceReferenceDate: 1_000)
